@@ -155,6 +155,19 @@ enum WeaponType: Int, CaseIterable, Codable, Identifiable {
         case .ctOnly: return team == .counterTerrorist
         }
     }
+
+    var displayName: String { spec.displayName }
+    var shortCode: String { spec.shortCode }
+    var slot: WeaponSlot { spec.slot }
+    var damage: Int { spec.damage }
+    var clipSize: Int { spec.clipSize }
+    var maxReserve: Int { spec.maxReserve }
+    var fireRateRpm: Float { spec.fireRateRpm }
+    var hasScope: Bool { spec.hasScope }
+    var scopeFov1: Float { spec.scopeFov1 }
+    var scopeFov2: Float { spec.scopeFov2 }
+    var hasSilencer: Bool { spec.hasSilencer }
+    var reloadTimeSec: Float { spec.reloadTimeSec }
 }
 
 typealias Boolean = Bool

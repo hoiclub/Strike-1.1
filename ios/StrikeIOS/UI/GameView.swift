@@ -8,62 +8,98 @@ struct GameView: View {
     @State private var showBuyMenu = false
     @State private var showScoreboard = false
     @State private var showPauseMenu = false
-    @State private var joystickDrag: CGSize = .zero
+
+    private var activeSensitivity: Float {
+        Float(coordinator.touchHudConfig.lookSensitivity)
+    }
 
     var body: some View {
         ZStack {
-            // 3D SceneKit Viewport + look gesture
-            GameSceneView(engine: engine, sensitivity: coordinator.sensitivity) { snap in
+            // 1. 3D SceneKit Viewport + touch look gesture
+            GameSceneView(engine: engine, sensitivity: activeSensitivity) { snap in
                 hud = snap
             }
             .ignoresSafeArea()
 
-            // Damage flash vignette
+            // 2. Damage Vignette Flash
             if hud.damageFlashAlpha > 0.01 {
-                Color.red.opacity(Double(hud.damageFlashAlpha) * 0.42)
+                TacticalPalette.dangerRed
+                    .opacity(Double(hud.damageFlashAlpha) * 0.35)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
             }
 
-            // Sniper scope vignette
-            if hud.scopeLevel > 0 && (hud.activeWeapon == .awp || hud.activeWeapon == .scout) {
-                sniperScopeOverlay
+            // 3. Center Crosshair / Sniper Scope + Target Lock Tag
+            ClassicCrosshairOverlayView(hud: hud)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+
+            if !hud.isLanMultiplayer, let lockName = hud.lockedTargetName, hud.playerAlive {
+                Text("KHÓA: \(lockName) • \(Int(hud.lockedTargetDistance))m")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(hud.aimingAtEnemy ? TacticalPalette.terroristCrimson : TacticalPalette.hlAmberGold)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
+                    .background(Color.black.opacity(0.66), in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(hud.aimingAtEnemy ? TacticalPalette.terroristCrimson : TacticalPalette.hlAmberGold, lineWidth: 1)
+                    )
+                    .offset(y: 38)
                     .allowsHitTesting(false)
             }
 
-            // Center crosshair + Hitmarker + Reload bar
-            if hud.playerAlive {
-                crosshairOverlay
-                    .allowsHitTesting(false)
-            } else {
-                spectatorBanner
-                    .allowsHitTesting(false)
+            if hud.playerAlive && hud.isReloading {
+                VStack(spacing: 4) {
+                    Text("ĐANG NẠP ĐẠN...")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(TacticalPalette.hlAmberGold)
+                    ProgressView(value: Double(hud.reloadProgress))
+                        .frame(width: 112)
+                        .tint(TacticalPalette.hlAmberGold)
+                }
+                .offset(y: 62)
+                .allowsHitTesting(false)
             }
 
-            // Interactive HUD controls positioned from TouchHudConfig
+            // 4. Safe-Area Top HUD, Center Prompts, Bottom Status Bars
+            ZStack {
+                topLeftOverlay
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                topCenterOverlay
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+
+                topRightOverlay
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+
+                if hud.playerAlive && hud.activeSlot == .grenade && hud.heCount > 0 && hud.smokeCount > 0 {
+                    quickGrenadeSwitcher
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 58)
+                }
+
+                if hud.playerAlive {
+                    ClassicBottomStatusBarsView(hud: hud)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+
+            // 5. Customizable 13-Control Touch Layer (positioned in safe-area frame matching Android)
             GeometryReader { geo in
                 touchControlsLayer(size: geo.size)
             }
-            .ignoresSafeArea()
+            .padding(.horizontal, 4)
+            .padding(.vertical, 4)
 
-            // Top & Bottom telemetry overlays
-            VStack {
-                topHudBar
-                Spacer()
-                if !hud.bannerTitle.isEmpty {
-                    roundBanner
-                }
-                if hud.nearHostagePrompt || hud.nearPickupWeaponName != nil || hud.hostagesFollowing > 0 {
-                    contextPromptBar
-                }
-                Spacer()
-                bottomStatusBar
+            // 6. Match End Modal
+            if hud.roundPhase == .matchEnd && !showPauseMenu {
+                matchEndOverlay
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .allowsHitTesting(true)
 
-            // Modals
+            // 7. Buy Menu Modal
             if showBuyMenu {
                 BuyMenuView(
                     hud: hud,
@@ -75,565 +111,717 @@ struct GameView: View {
                 )
             }
 
+            // 8. Scoreboard Modal
             if showScoreboard {
                 ScoreboardView(hud: hud) {
                     showScoreboard = false
                 }
             }
 
+            // 9. Pause Menu Modal
             if showPauseMenu {
                 pauseOverlay
             }
+        }
+        .onAppear {
+            engine.paused = false
+            engine.autoAimLockEnabled = coordinator.touchHudConfig.autoAimLock
         }
         .onDisappear {
             engine.moveInputX = 0
             engine.moveInputY = 0
             engine.fireHeld = false
+            engine.spectatorVerticalMove = 0
+            engine.paused = false
         }
     }
 
-    // MARK: - Top HUD Bar (Radar + Round Timer + Kill Feed)
+    // MARK: - Top-Left: Banner + Radar + Zone + Hostages
 
-    private var topHudBar: some View {
-        HStack(alignment: .top, spacing: 10) {
-            // Radar Minimap
-            radarMinimap
-                .frame(width: 96, height: 96)
-
-            // Match info & buttons
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Button {
-                        showPauseMenu = true
-                    } label: {
-                        Image(systemName: "pause.fill")
-                            .font(.caption.bold())
-                            .padding(8)
-                            .background(.black.opacity(0.55), in: Circle())
+    private var topLeftOverlay: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if !hud.bannerTitle.isEmpty {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(hud.bannerTitle)
+                        .font(.system(size: 12, weight: .heavy))
+                        .foregroundStyle(TacticalPalette.hlAmberGold)
+                        .lineLimit(1)
+                    if !hud.bannerSubtitle.isEmpty {
+                        Text(hud.bannerSubtitle)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(TacticalPalette.textPrimary)
+                            .lineLimit(2)
                     }
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .frame(maxWidth: 220, alignment: .leading)
+                .background(Color.black.opacity(0.78), in: RoundedRectangle(cornerRadius: 7))
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(TacticalPalette.hlAmberGold, lineWidth: 1))
+            }
 
-                    Button {
-                        showScoreboard.toggle()
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("CT \(hud.ctScore)")
-                                .foregroundStyle(.cyan)
-                            Text(timeString(hud.phaseTimeLeftSec))
-                                .foregroundStyle(.white)
-                            Text("\(hud.tScore) T")
-                                .foregroundStyle(.orange)
-                        }
-                        .font(.caption.monospacedDigit().bold())
+            TacticalRadarView(hud: hud)
+                .allowsHitTesting(false)
+
+            if !hud.currentZoneName.isEmpty {
+                Text(hud.currentZoneName)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(TacticalPalette.textPrimary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(TacticalPalette.hlAmberGold.opacity(0.45), lineWidth: 1))
+                    .allowsHitTesting(false)
+            }
+
+            if hud.mode == .classicRescue && hud.totalHostages > 0 {
+                let extra = hud.hostagesFollowing > 0 ? " (Đang dẫn \(hud.hostagesFollowing))" : ""
+                Text("Con tin: \(hud.hostagesRescued)/\(hud.totalHostages)\(extra)")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(TacticalPalette.hlAmberGold)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 6))
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    // MARK: - Top-Center: Score/Timer + Context Prompts + Spectator
+
+    private var topCenterOverlay: some View {
+        VStack(spacing: 4) {
+            Button {
+                showScoreboard.toggle()
+            } label: {
+                HStack(spacing: 10) {
+                    HStack(spacing: 3) {
+                        Text("CT(\(hud.ctAliveCount))")
+                            .font(.system(size: 10, weight: .bold))
+                        Text("\(hud.ctScore)")
+                            .font(.system(size: 15, weight: .heavy).monospacedDigit())
+                    }
+                    .foregroundStyle(TacticalPalette.ctPoliceBlue)
+
+                    Text(timeString(hud.phaseTimeLeftSec))
+                        .font(.system(size: 15, weight: .heavy).monospacedDigit())
+                        .foregroundStyle(TacticalPalette.hlAmberGold)
+
+                    HStack(spacing: 3) {
+                        Text("\(hud.tScore)")
+                            .font(.system(size: 15, weight: .heavy).monospacedDigit())
+                        Text("T(\(hud.tAliveCount))")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .foregroundStyle(TacticalPalette.terroristCrimson)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 3)
+                .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(TacticalPalette.hlAmberGold.opacity(0.5), lineWidth: 1)
+                )
+            }
+            .buttonStyle(.plain)
+
+            if hud.isLanMultiplayer && !hud.lanRoleLabel.isEmpty {
+                Text(hud.lanRoleLabel)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(TacticalPalette.csHudGreen)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Color(red: 0.035, green: 0.071, blue: 0.110).opacity(0.75), in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(TacticalPalette.csHudGreen.opacity(0.6), lineWidth: 1))
+                    .allowsHitTesting(false)
+            }
+
+            if hud.nearHostagePrompt {
+                Text("Nhấn nút [E] để giải cứu / dẫn Con Tin!")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(TacticalPalette.background)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(TacticalPalette.csHudGreen.opacity(0.90), in: RoundedRectangle(cornerRadius: 6))
+                    .allowsHitTesting(false)
+            } else if let wp = hud.nearPickupWeaponName, hud.playerAlive {
+                Text("Nhấn nút [E] để nhặt \(wp)")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(TacticalPalette.background)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(TacticalPalette.hlAmberGold.opacity(0.92), in: RoundedRectangle(cornerRadius: 6))
+                    .allowsHitTesting(false)
+            }
+
+            if !hud.playerAlive {
+                spectatorControls
+            }
+        }
+    }
+
+    private var spectatorControls: some View {
+        VStack(spacing: 4) {
+            Text(hud.mode == .deathmatch ? "Đã hy sinh • Hồi sinh sau \(hud.respawnTimeLeftSec)s..." : "Bạn đã hy sinh • Chế độ theo dõi")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(TacticalPalette.dangerRed.opacity(0.86), in: RoundedRectangle(cornerRadius: 8))
+
+            HStack(spacing: 8) {
+                Text(
+                    hud.spectatorMode == .followTarget && hud.spectatorTargetName != nil
+                    ? "Theo dõi: \(hud.spectatorTargetName!)"
+                    : "Kéo để xoay • Joystick để bay"
+                )
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(TacticalPalette.textPrimary)
+
+                let isFree = hud.spectatorMode == .freeRoam
+                Button {
+                    engine.setSpectatorFreeRoam()
+                } label: {
+                    Text("Bay Tự Do")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(isFree ? TacticalPalette.hlAmberGold : TacticalPalette.textSecondary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(.black.opacity(0.6), in: Capsule())
-                    }
+                        .background(isFree ? TacticalPalette.hlAmberGold.opacity(0.25) : TacticalPalette.surface, in: RoundedRectangle(cornerRadius: 7))
+                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(isFree ? TacticalPalette.hlAmberGold : TacticalPalette.surfaceBorder, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
 
+                Button {
+                    engine.cycleSpectatorTarget()
+                } label: {
+                    Text("Theo Dõi Bot")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(!isFree ? TacticalPalette.csHudGreen : TacticalPalette.textSecondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(!isFree ? TacticalPalette.csHudGreen.opacity(0.25) : TacticalPalette.surface, in: RoundedRectangle(cornerRadius: 7))
+                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(!isFree ? TacticalPalette.csHudGreen : TacticalPalette.surfaceBorder, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(TacticalPalette.hlAmberGold.opacity(0.6), lineWidth: 1))
+        }
+    }
+
+    // MARK: - Top-Right: Auto Aim + FPS + Pause + Kill Feed
+
+    private var topRightOverlay: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            HStack(spacing: 6) {
+                if !hud.isLanMultiplayer {
                     Button {
                         coordinator.autoAimEnabled.toggle()
+                        coordinator.touchHudConfig.autoAimLock = coordinator.autoAimEnabled
+                        coordinator.saveTouchConfig(coordinator.touchHudConfig)
                         engine.autoAimLockEnabled = coordinator.autoAimEnabled
                     } label: {
-                        Label(hud.autoAimLockEnabled ? "Hỗ trợ ngắm: BẬT" : "Ngắm tay", systemImage: "scope")
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 6)
-                            .background(
-                                (hud.autoAimLockEnabled ? Color.orange : Color.gray).opacity(0.45),
-                                in: Capsule()
-                            )
+                        HStack(spacing: 4) {
+                            Image(systemName: "scope")
+                                .font(.system(size: 12, weight: .bold))
+                            Text(coordinator.touchHudConfig.autoAimLock ? "AUTO AIM: BẬT" : "AUTO AIM: TẮT")
+                                .font(.system(size: 10, weight: .bold))
+                        }
+                        .foregroundStyle(coordinator.touchHudConfig.autoAimLock ? TacticalPalette.hlAmberGold : TacticalPalette.textSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 7)
+                        .background(
+                            coordinator.touchHudConfig.autoAimLock
+                            ? Color(red: 0.094, green: 0.149, blue: 0.102).opacity(0.82)
+                            : TacticalPalette.hudTranslucentBg,
+                            in: RoundedRectangle(cornerRadius: 8)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(coordinator.touchHudConfig.autoAimLock ? TacticalPalette.hlAmberGold : TacticalPalette.textSecondary.opacity(0.4), lineWidth: 1)
+                        )
                     }
+                    .buttonStyle(.plain)
                 }
-                .foregroundStyle(.white)
 
-                HStack(spacing: 8) {
-                    Text(hud.currentZoneName)
-                        .font(.caption2.bold())
-                        .foregroundStyle(.yellow)
-                    if hud.mode == .classicRescue && hud.totalHostages > 0 {
-                        Text("Con tin: \(hud.hostagesRescued)/\(hud.totalHostages)")
-                            .font(.caption2)
-                            .foregroundStyle(.cyan)
-                    }
-                    if hud.isLanMultiplayer {
-                        Text(hud.lanRoleLabel)
-                            .font(.caption2.bold())
-                            .foregroundStyle(.green)
-                    }
+                if coordinator.touchHudConfig.showFps && coordinator.showFps {
+                    Text("\(hud.fps) FPS")
+                        .font(.system(size: 10, weight: .bold).monospacedDigit())
+                        .foregroundStyle(TacticalPalette.csHudGreen)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 5)
+                        .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 6))
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(.black.opacity(0.45), in: Capsule())
+
+                Button {
+                    showPauseMenu = true
+                    engine.paused = true
+                } label: {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(TacticalPalette.hlAmberGold)
+                        .frame(width: 38, height: 38)
+                        .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(TacticalPalette.hlAmberGold.opacity(0.55), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
             }
-
-            Spacer()
 
             // Kill feed
-            VStack(alignment: .trailing, spacing: 3) {
-                ForEach(hud.killFeed.prefix(4)) { entry in
-                    HStack(spacing: 4) {
-                        Text(entry.killerName)
-                            .foregroundStyle(entry.killerTeam == .counterTerrorist ? .cyan : .orange)
-                        Text("[\(entry.weaponCode)\(entry.isHeadshot ? " HS" : "")]")
-                            .foregroundStyle(entry.isHeadshot ? .red : .white.opacity(0.75))
-                        Text(entry.victimName)
-                            .foregroundStyle(entry.victimTeam == .counterTerrorist ? .cyan : .orange)
-                    }
-                    .font(.system(size: 10, weight: .bold))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 5))
+            ForEach(hud.killFeed.prefix(4)) { kf in
+                HStack(spacing: 4) {
+                    Text(kf.killerName)
+                        .foregroundStyle(kf.killerTeam == .counterTerrorist ? TacticalPalette.ctPoliceBlue : TacticalPalette.terroristCrimson)
+                    Text(kf.isHeadshot ? "[\(kf.weaponCode) HS]" : "[\(kf.weaponCode)]")
+                        .foregroundStyle(kf.isHeadshot ? TacticalPalette.hlAmberGold : TacticalPalette.textSecondary)
+                    Text(kf.victimName)
+                        .foregroundStyle(kf.victimTeam == .counterTerrorist ? TacticalPalette.ctPoliceBlue : TacticalPalette.terroristCrimson)
                 }
-            }
-        }
-    }
-
-    private var radarMinimap: some View {
-        ZStack {
-            Circle()
-                .fill(Color(red: 0.04, green: 0.14, blue: 0.10).opacity(0.78))
-                .overlay(Circle().stroke(Color.green.opacity(0.55), lineWidth: 1.5))
-
-            Canvas { context, size in
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let radius = min(size.width, size.height) * 0.44
-                let yawRad = CGFloat(hud.playerYawDeg) * .pi / 180.0
-                let scale: CGFloat = 1.7
-
-                for blip in hud.radarBlips {
-                    let dx = CGFloat(blip.x - hud.playerX)
-                    let dz = CGFloat(blip.z - hud.playerZ)
-                    // Rotate relative to player facing direction (0 deg faces -Z)
-                    let rx = (dx * cos(yawRad) + dz * sin(yawRad)) * scale
-                    let ry = (-dx * sin(yawRad) + dz * cos(yawRad)) * scale
-
-                    let dist = sqrt(rx * rx + ry * ry)
-                    let clampFactor = dist > radius ? (radius / dist) : 1.0
-                    let px = center.x + rx * clampFactor
-                    let py = center.y + ry * clampFactor
-
-                    let color: Color
-                    let dotSize: CGFloat
-                    if blip.isPlayer {
-                        color = .white
-                        dotSize = 6
-                    } else if blip.isRescueZone {
-                        color = .green
-                        dotSize = 7
-                    } else if blip.isHostage {
-                        color = .yellow
-                        dotSize = 5
-                    } else {
-                        color = blip.team == .counterTerrorist ? .cyan : .orange
-                        dotSize = 5
-                    }
-
-                    let rect = CGRect(x: px - dotSize / 2, y: py - dotSize / 2, width: dotSize, height: dotSize)
-                    context.fill(Path(ellipseIn: rect), with: .color(color))
-                }
-            }
-            .clipShape(Circle())
-        }
-    }
-
-    // MARK: - Center Crosshair & Overlays
-
-    private var crosshairOverlay: some View {
-        let gap = CGFloat(min(max(hud.crosshairSpread * 380.0, 5.0), 26.0))
-        let color: Color = hud.aimingAtEnemy ? .red : .green
-
-        return ZStack {
-            if hud.scopeLevel == 0 || (hud.activeWeapon != .awp && hud.activeWeapon != .scout) {
-                // 4-tick classic CS crosshair
-                Group {
-                    Rectangle().fill(color).frame(width: 2, height: 8).offset(y: -(gap + 4))
-                    Rectangle().fill(color).frame(width: 2, height: 8).offset(y: gap + 4)
-                    Rectangle().fill(color).frame(width: 8, height: 2).offset(x: -(gap + 4))
-                    Rectangle().fill(color).frame(width: 8, height: 2).offset(x: gap + 4)
-                }
-            } else {
-                Rectangle().fill(Color.black.opacity(0.85)).frame(height: 1)
-                Rectangle().fill(Color.black.opacity(0.85)).frame(width: 1)
-                Circle().fill(Color.red).frame(width: 5, height: 5)
-            }
-
-            if hud.hitMarkerAlpha > 0.02 {
-                let hmColor: Color = hud.hitMarkerHeadshot ? .red : .white
-                Group {
-                    Rectangle().fill(hmColor).frame(width: 2, height: 10).rotationEffect(.degrees(45)).offset(x: -7, y: -7)
-                    Rectangle().fill(hmColor).frame(width: 2, height: 10).rotationEffect(.degrees(-45)).offset(x: 7, y: -7)
-                    Rectangle().fill(hmColor).frame(width: 2, height: 10).rotationEffect(.degrees(-45)).offset(x: -7, y: 7)
-                    Rectangle().fill(hmColor).frame(width: 2, height: 10).rotationEffect(.degrees(45)).offset(x: 7, y: 7)
-                }
-                .opacity(Double(hud.hitMarkerAlpha))
-            }
-
-            if hud.isReloading {
-                VStack(spacing: 4) {
-                    Text("ĐANG NẠP ĐẠN...")
-                        .font(.caption2.bold())
-                        .foregroundStyle(.yellow)
-                    ProgressView(value: Double(hud.reloadProgress))
-                        .frame(width: 110)
-                        .tint(.yellow)
-                }
-                .offset(y: 44)
-            }
-        }
-    }
-
-    private var sniperScopeOverlay: some View {
-        ZStack {
-            Color.black.opacity(0.88)
-                .mask(
-                    Rectangle()
-                        .overlay(
-                            Circle()
-                                .frame(width: 280, height: 280)
-                                .blendMode(.destinationOut)
-                        )
-                )
-            Circle()
-                .stroke(Color.black, lineWidth: 3)
-                .frame(width: 280, height: 280)
-        }
-    }
-
-    private var spectatorBanner: some View {
-        VStack(spacing: 4) {
-            Text("BẠN ĐÃ HY SINH")
-                .font(.headline.bold())
-                .foregroundStyle(.red)
-            if hud.mode == .deathmatch {
-                Text("Hồi sinh sau \(hud.respawnTimeLeftSec)s")
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-            } else {
-                Text("Đang chờ vòng mới...")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.8))
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
-    }
-
-    private var roundBanner: some View {
-        VStack(spacing: 2) {
-            Text(hud.bannerTitle)
-                .font(.title3.bold())
-                .foregroundStyle(.orange)
-            if !hud.bannerSubtitle.isEmpty {
-                Text(hud.bannerSubtitle)
-                    .font(.caption.bold())
-                    .foregroundStyle(.white)
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 8)
-        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
-    }
-
-    private var contextPromptBar: some View {
-        HStack(spacing: 10) {
-            if hud.nearHostagePrompt {
-                Text("Nhấn Cứu để dẫn con tin về điểm giải cứu!")
-                    .foregroundStyle(.yellow)
-            }
-            if hud.hostagesFollowing > 0 {
-                Text("Đang dẫn \(hud.hostagesFollowing) con tin")
-                    .foregroundStyle(.green)
-            }
-            if let weaponName = hud.nearPickupWeaponName {
-                Text("Nhặt \(weaponName)")
-                    .foregroundStyle(.cyan)
-            }
-        }
-        .font(.caption.bold())
-        .padding(.horizontal, 12)
-        .padding(.vertical, 5)
-        .background(.black.opacity(0.6), in: Capsule())
-    }
-
-    // MARK: - Bottom Health / Money / Ammo Bar
-
-    private var bottomStatusBar: some View {
-        HStack {
-            // Left: HP, Armor, Money
-            HStack(spacing: 12) {
-                Label("\(hud.health)", systemImage: "cross.fill")
-                    .foregroundStyle(hud.health > 30 ? .orange : .red)
-                Label("\(hud.armor)\(hud.hasHelmet ? "+H" : "")", systemImage: "shield.fill")
-                    .foregroundStyle(.cyan)
-                Text("$\(hud.money)")
-                    .foregroundStyle(.green)
-            }
-            .font(.subheadline.monospacedDigit().bold())
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.black.opacity(0.55), in: Capsule())
-
-            Spacer()
-
-            // Right: Quick weapon slots + Ammo + Drop
-            HStack(spacing: 8) {
-                if hud.hasPrimary, let p = hud.primaryType {
-                    slotButton(title: p.spec.shortCode, active: hud.activeSlot == .primary) {
-                        engine.switchSlot(.primary)
-                    }
-                }
-                if hud.hasSecondary, let s = hud.secondaryType {
-                    slotButton(title: s.spec.shortCode, active: hud.activeSlot == .secondary) {
-                        engine.switchSlot(.secondary)
-                    }
-                }
-                slotButton(title: "DAO", active: hud.activeSlot == .knife) {
-                    engine.switchSlot(.knife)
-                }
-                if hud.hasGrenade {
-                    slotButton(title: "BOM(\(hud.heCount + hud.smokeCount))", active: hud.activeSlot == .grenade) {
-                        engine.switchSlot(.grenade)
-                    }
-                }
-
-                if hud.activeSlot == .primary || hud.activeSlot == .secondary {
-                    Button {
-                        engine.dropActiveWeapon()
-                    } label: {
-                        Image(systemName: "arrow.down.circle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(.yellow)
-                    }
-                    .padding(.leading, 4)
-                }
-
-                if hud.activeWeapon.spec.clipSize > 0 {
-                    Text("\(hud.clipAmmo) | \(hud.reserveAmmo)")
-                        .font(.subheadline.monospacedDigit().bold())
-                        .foregroundStyle(.orange)
-                        .padding(.leading, 6)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.black.opacity(0.55), in: Capsule())
-        }
-    }
-
-    private func slotButton(title: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.caption2.bold())
+                .font(.system(size: 10, weight: .bold))
                 .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(active ? Color.orange.opacity(0.8) : Color.white.opacity(0.14), in: Capsule())
-                .foregroundStyle(.white)
+                .padding(.vertical, 2)
+                .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 5))
+                .allowsHitTesting(false)
+            }
         }
     }
 
-    // MARK: - Touch Controls Layer
+    // MARK: - Quick HE / Smoke Switcher
+
+    private var quickGrenadeSwitcher: some View {
+        let heSelected = hud.activeGrenadeType == .heGrenade
+        return HStack(spacing: 8) {
+            Button {
+                engine.selectGrenade(.heGrenade)
+            } label: {
+                Text("HE NỔ (\(hud.heCount))")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(heSelected ? TacticalPalette.hlAmberGold : TacticalPalette.textPrimary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(heSelected ? TacticalPalette.hlAmberGold.opacity(0.30) : TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(heSelected ? TacticalPalette.hlAmberGold : TacticalPalette.surfaceBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                engine.selectGrenade(.smokeGrenade)
+            } label: {
+                Text("KHÓI (\(hud.smokeCount))")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(!heSelected ? TacticalPalette.ctPoliceBlue : TacticalPalette.textPrimary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(!heSelected ? TacticalPalette.ctPoliceBlue.opacity(0.32) : TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(!heSelected ? TacticalPalette.ctPoliceBlue : TacticalPalette.surfaceBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: - 13-Control Customizable Touch Layer
 
     private func touchControlsLayer(size: CGSize) -> some View {
         let cfg = coordinator.touchHudConfig
+        let isFirearm = hud.activeWeapon.slot == .primary || hud.activeWeapon.slot == .secondary
+        let sens = activeSensitivity
+
         return ZStack {
-            // Virtual Joystick (Move Pad)
-            let moveP = cfg.placement(for: .movePad)
-            virtualJoystick(scale: moveP.scale)
-                .position(x: moveP.xRatio * size.width, y: moveP.yRatio * size.height)
+            // Joystick (active alive & spectator free roam)
+            let joy = cfg.placement(for: .joystick)
+            if joy.visible {
+                let sz = CGFloat(106.0 * joy.scale)
+                VirtualJoystickControlView(sizePt: sz, opacity: joy.opacity) { mx, my in
+                    engine.moveInputX = mx
+                    engine.moveInputY = my
+                }
+                .position(x: CGFloat(joy.xRatio) * size.width, y: CGFloat(joy.yRatio) * size.height)
+            }
 
-            // Fire Right
-            let fireRP = cfg.placement(for: .fireRight)
-            fireButton(scale: fireRP.scale)
-                .position(x: fireRP.xRatio * size.width, y: fireRP.yRatio * size.height)
+            // Right Fire Button
+            let fireR = cfg.placement(for: .fireRight)
+            if fireR.visible && hud.playerAlive {
+                let sz = CGFloat(74.0 * fireR.scale)
+                HoldFireButtonView(
+                    sizePt: sz,
+                    opacity: fireR.opacity,
+                    sensitivity: sens,
+                    onFireChanged: { engine.fireHeld = $0 },
+                    onFireTap: { engine.triggerFireTap() },
+                    onDragLook: { dx, dy in engine.addLookDelta(dxDeg: dx, dyDeg: dy) }
+                )
+                .position(x: CGFloat(fireR.xRatio) * size.width, y: CGFloat(fireR.yRatio) * size.height)
+            }
 
-            // Fire Left
-            let fireLP = cfg.placement(for: .fireLeft)
-            fireButton(scale: fireLP.scale)
-                .position(x: fireLP.xRatio * size.width, y: fireLP.yRatio * size.height)
+            // Left Fire Button
+            let fireL = cfg.placement(for: .fireLeft)
+            if fireL.visible && hud.playerAlive {
+                let sz = CGFloat(56.0 * fireL.scale)
+                HoldFireButtonView(
+                    sizePt: sz,
+                    opacity: fireL.opacity,
+                    sensitivity: sens,
+                    onFireChanged: { engine.fireHeld = $0 },
+                    onFireTap: { engine.triggerFireTap() },
+                    onDragLook: { dx, dy in engine.addLookDelta(dxDeg: dx, dyDeg: dy) }
+                )
+                .position(x: CGFloat(fireL.xRatio) * size.width, y: CGFloat(fireL.yRatio) * size.height)
+            }
 
-            // Action Buttons
-            hudActionButton(id: .jump, icon: "arrow.up", color: .white, placement: cfg.placement(for: .jump), size: size) {
-                engine.queueJump()
+            // Scope / ADS Button
+            let scope = cfg.placement(for: .scopeAlt)
+            if scope.visible && hud.playerAlive && isFirearm {
+                let sz = CGFloat(52.0 * scope.scale)
+                ActionRoundButtonView(
+                    sizePt: sz,
+                    opacity: scope.opacity,
+                    label: hud.scopeLevel > 0 ? "THOÁT" : "NGẮM",
+                    accent: hud.scopeLevel > 0 ? TacticalPalette.hlAmberGold : TacticalPalette.ctPoliceBlue,
+                    systemIcon: "viewfinder",
+                    onClick: { engine.toggleScopeOrSilencer() }
+                )
+                .position(x: CGFloat(scope.xRatio) * size.width, y: CGFloat(scope.yRatio) * size.height)
             }
-            hudActionButton(id: .crouch, icon: "arrow.down.to.line", color: hud.playerAlive && engine.player.crouching ? .orange : .white, placement: cfg.placement(for: .crouch), size: size) {
-                engine.toggleCrouch()
+
+            // Silencer Toggle (M4A1 / USP)
+            let sil = cfg.placement(for: .silencer)
+            if sil.visible && hud.playerAlive && hud.activeWeapon.hasSilencer {
+                let sz = CGFloat(48.0 * sil.scale)
+                ActionRoundButtonView(
+                    sizePt: sz,
+                    opacity: sil.opacity,
+                    label: hud.silenced ? "GỠ SIL" : "GẮN SIL",
+                    accent: hud.silenced ? TacticalPalette.csHudGreen : TacticalPalette.textSecondary,
+                    systemIcon: "slider.horizontal.3",
+                    onClick: { engine.toggleSilencerOnly() }
+                )
+                .position(x: CGFloat(sil.xRatio) * size.width, y: CGFloat(sil.yRatio) * size.height)
             }
-            hudActionButton(id: .reload, icon: "arrow.clockwise", color: .yellow, placement: cfg.placement(for: .reload), size: size) {
-                engine.reloadPlayer()
+
+            // Reload Button
+            let reload = cfg.placement(for: .reload)
+            if reload.visible && hud.playerAlive {
+                let sz = CGFloat(52.0 * reload.scale)
+                ActionRoundButtonView(
+                    sizePt: sz,
+                    opacity: reload.opacity,
+                    label: "NẠP",
+                    accent: TacticalPalette.hlAmberGold,
+                    systemIcon: "arrow.clockwise",
+                    onClick: { engine.reloadPlayer() }
+                )
+                .position(x: CGFloat(reload.xRatio) * size.width, y: CGFloat(reload.yRatio) * size.height)
             }
-            hudActionButton(id: .scope, icon: "viewfinder", color: hud.scopeLevel > 0 ? .cyan : .white, placement: cfg.placement(for: .scope), size: size) {
-                engine.toggleScopeOrSilencer()
+
+            // Jump / Spectator Fly Up
+            let jump = cfg.placement(for: .jump)
+            if jump.visible {
+                let sz = CGFloat(52.0 * jump.scale)
+                if hud.playerAlive {
+                    ActionRoundButtonView(
+                        sizePt: sz,
+                        opacity: jump.opacity,
+                        label: "NHẢY",
+                        accent: TacticalPalette.textPrimary,
+                        systemIcon: "arrow.up",
+                        onClick: { engine.queueJump() }
+                    )
+                    .position(x: CGFloat(jump.xRatio) * size.width, y: CGFloat(jump.yRatio) * size.height)
+                } else {
+                    HoldActionRoundButtonView(
+                        sizePt: sz,
+                        opacity: jump.opacity,
+                        label: "NÂNG",
+                        accent: TacticalPalette.hlAmberGold,
+                        systemIcon: "arrow.up",
+                        onHoldChanged: { held in engine.spectatorVerticalMove = held ? 1 : 0 }
+                    )
+                    .position(x: CGFloat(jump.xRatio) * size.width, y: CGFloat(jump.yRatio) * size.height)
+                }
             }
-            hudActionButton(id: .weaponSwitch, icon: "arrow.left.arrow.right", color: .white, placement: cfg.placement(for: .weaponSwitch), size: size) {
-                engine.cycleWeaponSlot()
+
+            // Crouch / Spectator Fly Down
+            let crouch = cfg.placement(for: .crouch)
+            if crouch.visible {
+                let sz = CGFloat(50.0 * crouch.scale)
+                if hud.playerAlive {
+                    ActionRoundButtonView(
+                        sizePt: sz,
+                        opacity: crouch.opacity,
+                        label: engine.player.crouching ? "ĐỨNG" : "NGỒI",
+                        accent: engine.player.crouching ? TacticalPalette.hlAmberGold : TacticalPalette.textSecondary,
+                        systemIcon: "arrow.down.to.line",
+                        onClick: { engine.toggleCrouch() }
+                    )
+                    .position(x: CGFloat(crouch.xRatio) * size.width, y: CGFloat(crouch.yRatio) * size.height)
+                } else {
+                    HoldActionRoundButtonView(
+                        sizePt: sz,
+                        opacity: crouch.opacity,
+                        label: "HẠ",
+                        accent: TacticalPalette.ctPoliceBlue,
+                        systemIcon: "arrow.down.to.line",
+                        onHoldChanged: { held in engine.spectatorVerticalMove = held ? -1 : 0 }
+                    )
+                    .position(x: CGFloat(crouch.xRatio) * size.width, y: CGFloat(crouch.yRatio) * size.height)
+                }
             }
-            hudActionButton(
-                id: .buy,
-                icon: "cart.fill",
-                color: (hud.inBuyZone && hud.buyTimeLeftSec > 0) || hud.mode == .deathmatch ? .green : .gray,
-                placement: cfg.placement(for: .buy),
-                size: size
-            ) {
-                showBuyMenu = true
+
+            // Use / Rescue Hostage / Pickup Dropped Gun (E)
+            let useBtn = cfg.placement(for: .useAction)
+            if useBtn.visible && hud.playerAlive && (hud.nearHostagePrompt || hud.nearPickupWeaponName != nil) {
+                let sz = CGFloat(54.0 * useBtn.scale)
+                ActionRoundButtonView(
+                    sizePt: sz,
+                    opacity: useBtn.opacity,
+                    label: hud.nearHostagePrompt ? "CỨU [E]" : "NHẶT [E]",
+                    accent: hud.nearHostagePrompt ? TacticalPalette.csHudGreen : TacticalPalette.hlAmberGold,
+                    systemIcon: "hand.raised.fill",
+                    onClick: { engine.triggerUseAction() }
+                )
+                .position(x: CGFloat(useBtn.xRatio) * size.width, y: CGFloat(useBtn.yRatio) * size.height)
             }
-            hudActionButton(id: .useAction, icon: "hand.raised.fill", color: hud.nearHostagePrompt ? .yellow : .white, placement: cfg.placement(for: .useAction), size: size) {
-                engine.triggerUseAction()
+
+            // Drop Active Firearm (G)
+            let dropBtn = cfg.placement(for: .dropWeapon)
+            if dropBtn.visible && hud.playerAlive && isFirearm {
+                let sz = CGFloat(50.0 * dropBtn.scale)
+                ActionRoundButtonView(
+                    sizePt: sz,
+                    opacity: dropBtn.opacity,
+                    label: "VỨT [G]",
+                    accent: TacticalPalette.terroristCrimson,
+                    systemIcon: "arrow.uturn.down.circle",
+                    onClick: { engine.dropActiveWeapon() }
+                )
+                .position(x: CGFloat(dropBtn.xRatio) * size.width, y: CGFloat(dropBtn.yRatio) * size.height)
+            }
+
+            // Buy Button (B)
+            let buy = cfg.placement(for: .buyButton)
+            if buy.visible && hud.inBuyZone {
+                let sz = CGFloat(54.0 * buy.scale)
+                ActionRoundButtonView(
+                    sizePt: sz,
+                    opacity: buy.opacity,
+                    label: "MUA [B]",
+                    accent: TacticalPalette.csHudGreen,
+                    systemIcon: "cart.fill",
+                    onClick: { showBuyMenu = true }
+                )
+                .position(x: CGFloat(buy.xRatio) * size.width, y: CGFloat(buy.yRatio) * size.height)
+            }
+
+            // Weapon Switch Bar
+            let wbar = cfg.placement(for: .weaponBar)
+            if wbar.visible && hud.playerAlive {
+                let baseW: Double = hud.hasGrenade ? 196.0 : 162.0
+                WeaponBarControlView(
+                    widthPt: CGFloat(baseW * wbar.scale),
+                    heightPt: CGFloat(42.0 * wbar.scale),
+                    opacity: wbar.opacity,
+                    hud: hud,
+                    onSelectSlot: { engine.switchSlot($0) }
+                )
+                .position(x: CGFloat(wbar.xRatio) * size.width, y: CGFloat(wbar.yRatio) * size.height)
+            }
+
+            // Scoreboard TAB button
+            let tab = cfg.placement(for: .scoreboard)
+            if tab.visible {
+                Button {
+                    showScoreboard.toggle()
+                } label: {
+                    Text("TAB")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(TacticalPalette.textPrimary)
+                        .frame(width: CGFloat(68.0 * tab.scale), height: CGFloat(26.0 * tab.scale))
+                        .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(TacticalPalette.textSecondary.opacity(0.5), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .opacity(tab.opacity)
+                .position(x: CGFloat(tab.xRatio) * size.width, y: CGFloat(tab.yRatio) * size.height)
             }
         }
     }
 
-    private func virtualJoystick(scale: Double) -> some View {
-        let radius = 52.0 * scale
-        return ZStack {
-            Circle()
-                .fill(Color.white.opacity(0.10))
-                .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1.5))
-                .frame(width: radius * 2, height: radius * 2)
+    // MARK: - Match End & Pause Overlays
 
-            Circle()
-                .fill(Color.orange.opacity(0.75))
-                .frame(width: 44 * scale, height: 44 * scale)
-                .offset(joystickDrag)
-        }
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { value in
-                    let dx = value.translation.width
-                    let dy = value.translation.height
-                    let dist = sqrt(dx * dx + dy * dy)
-                    let maxDist = radius * 0.85
-                    let factor = dist > maxDist ? (maxDist / dist) : 1.0
-                    joystickDrag = CGSize(width: dx * factor, height: dy * factor)
-                    engine.moveInputX = Float(joystickDrag.width / maxDist)
-                    engine.moveInputY = Float(-joystickDrag.height / maxDist)
-                }
-                .onEnded { _ in
-                    joystickDrag = .zero
-                    engine.moveInputX = 0
-                    engine.moveInputY = 0
-                }
-        )
-    }
-
-    private func fireButton(scale: Double) -> some View {
-        let size = 70.0 * scale
-        return ZStack {
-            Circle()
-                .fill(Color.orange.opacity(0.38))
-                .overlay(Circle().stroke(Color.orange, lineWidth: 2))
-            Image(systemName: "scope")
-                .font(.system(size: 24 * scale, weight: .bold))
-                .foregroundStyle(.white)
-        }
-        .frame(width: size, height: size)
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    if !engine.fireHeld {
-                        engine.fireHeld = true
-                        engine.triggerFireTap()
-                    }
-                }
-                .onEnded { _ in
-                    engine.fireHeld = false
-                }
-        )
-    }
-
-    private func hudActionButton(
-        id: HudControlId,
-        icon: String,
-        color: Color,
-        placement: HudControlPlacement,
-        size: CGSize,
-        action: @escaping () -> Void
-    ) -> some View {
-        let btnSize = 50.0 * placement.scale
-        return Button(action: action) {
-            ZStack {
-                Circle()
-                    .fill(Color.black.opacity(0.45))
-                    .overlay(Circle().stroke(color.opacity(0.75), lineWidth: 1.5))
-                Image(systemName: icon)
-                    .font(.system(size: 18 * placement.scale, weight: .bold))
-                    .foregroundStyle(color)
-            }
-            .frame(width: btnSize, height: btnSize)
-        }
-        .position(x: placement.xRatio * size.width, y: placement.yRatio * size.height)
-    }
-
-    // MARK: - Pause Overlay
-
-    private var pauseOverlay: some View {
+    private var matchEndOverlay: some View {
         ZStack {
-            Color.black.opacity(0.75).ignoresSafeArea()
-
-            VStack(spacing: 14) {
-                Text("TẠM DỪNG")
-                    .font(.title3.bold())
-                    .foregroundStyle(.orange)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Độ nhạy xoay tâm: \(String(format: "%.1fx", coordinator.sensitivity))")
-                        .font(.caption.bold())
-                    Slider(value: $coordinator.sensitivity, in: 0.3...2.5, step: 0.1)
-                        .tint(.orange)
-                }
-
-                Toggle("Hỗ trợ khóa tâm địch (Auto-Aim)", isOn: Binding(
-                    get: { coordinator.autoAimEnabled },
-                    set: {
-                        coordinator.autoAimEnabled = $0
-                        engine.autoAimLockEnabled = $0
-                    }
-                ))
-                .font(.subheadline)
-                .tint(.orange)
-
-                Toggle("Âm thanh hiệu ứng", isOn: Binding(
-                    get: { coordinator.soundEnabled },
-                    set: {
-                        coordinator.soundEnabled = $0
-                        coordinator.soundEngine.enabled = $0
-                    }
-                ))
-                .font(.subheadline)
-                .tint(.orange)
+            Color.black.opacity(0.78).ignoresSafeArea()
+            VStack(spacing: 12) {
+                Text(hud.bannerTitle)
+                    .font(.title2.bold())
+                    .foregroundStyle(TacticalPalette.hlAmberGold)
+                Text(hud.bannerSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(TacticalPalette.textPrimary)
+                Text("CT \(hud.ctScore) — \(hud.tScore) T")
+                    .font(.title3.bold().monospacedDigit())
+                    .foregroundStyle(TacticalPalette.csHudGreen)
 
                 HStack(spacing: 10) {
-                    Button("Chỉnh nút HUD") {
-                        showPauseMenu = false
-                        coordinator.currentScreen = .touchCustomizer
+                    Button("Về Menu") {
+                        coordinator.exitMatchToMenu()
                     }
                     .buttonStyle(.bordered)
                     .tint(.white)
 
-                    Button("Tiếp tục") {
-                        showPauseMenu = false
+                    if !hud.isLanMultiplayer || hud.isLanHost {
+                        Button("Chơi Lại") {
+                            engine.restartMatch()
+                            hud = engine.buildHudSnapshot(fps: hud.fps)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(TacticalPalette.hlAmberGold)
+                        .foregroundStyle(TacticalPalette.background)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.orange)
-
-                    Button("Thoát Menu") {
-                        showPauseMenu = false
-                        coordinator.exitMatchToMenu()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
                 }
             }
-            .foregroundStyle(.white)
-            .padding(20)
+            .padding(22)
             .frame(maxWidth: 420)
-            .background(Color(red: 0.10, green: 0.11, blue: 0.14), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.orange.opacity(0.4), lineWidth: 1.5))
+            .background(TacticalPalette.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(TacticalPalette.hlAmberGold, lineWidth: 2))
+            .padding()
+        }
+    }
+
+    private var pauseOverlay: some View {
+        let otherTeam: Team = hud.playerTeam == .counterTerrorist ? .terrorist : .counterTerrorist
+        return ZStack {
+            Color.black.opacity(0.78).ignoresSafeArea()
+
+            VStack(spacing: 11) {
+                Text("TẠM DỪNG (PAUSE)")
+                    .font(.title3.bold())
+                    .foregroundStyle(TacticalPalette.hlAmberGold)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Độ nhạy xoay tâm: \(String(format: "%.1fx", coordinator.touchHudConfig.lookSensitivity))")
+                        .font(.caption.bold())
+                        .foregroundStyle(TacticalPalette.textPrimary)
+                    Slider(
+                        value: Binding(
+                            get: { coordinator.touchHudConfig.lookSensitivity },
+                            set: { val in
+                                coordinator.touchHudConfig.lookSensitivity = val
+                                coordinator.sensitivity = Float(val)
+                                coordinator.saveTouchConfig(coordinator.touchHudConfig)
+                            }
+                        ),
+                        in: 0.3...2.5,
+                        step: 0.1
+                    )
+                    .tint(TacticalPalette.hlAmberGold)
+                }
+
+                Toggle("Hiển thị FPS", isOn: Binding(
+                    get: { coordinator.touchHudConfig.showFps },
+                    set: { val in
+                        coordinator.showFps = val
+                        coordinator.touchHudConfig.showFps = val
+                        coordinator.saveTouchConfig(coordinator.touchHudConfig)
+                    }
+                ))
+                .font(.caption.bold())
+                .tint(TacticalPalette.csHudGreen)
+
+                Toggle("Âm thanh hiệu ứng", isOn: Binding(
+                    get: { coordinator.soundEnabled },
+                    set: { val in
+                        coordinator.soundEnabled = val
+                        coordinator.touchHudConfig.soundEnabled = val
+                        coordinator.soundEngine.enabled = val
+                        coordinator.saveTouchConfig(coordinator.touchHudConfig)
+                    }
+                ))
+                .font(.caption.bold())
+                .tint(TacticalPalette.hlAmberGold)
+
+                Button {
+                    showPauseMenu = false
+                    engine.paused = false
+                } label: {
+                    Label("Tiếp Tục Trận Đấu", systemImage: "play.fill")
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(TacticalPalette.hlAmberGold)
+                .foregroundStyle(TacticalPalette.background)
+
+                Button {
+                    engine.switchPlayerTeam(otherTeam)
+                    showPauseMenu = false
+                    engine.paused = false
+                    hud = engine.buildHudSnapshot(fps: hud.fps)
+                } label: {
+                    Label("Đổi sang \(otherTeam.displayNameVi)", systemImage: "arrow.left.arrow.right")
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+                .tint(TacticalPalette.ctPoliceBlue)
+
+                Button {
+                    showPauseMenu = false
+                    coordinator.currentScreen = .touchCustomizer
+                } label: {
+                    Label("Tùy Chỉnh Phím Cảm Ứng", systemImage: "gamecontroller.fill")
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+                .tint(TacticalPalette.csHudGreen)
+
+                HStack(spacing: 10) {
+                    if !hud.isLanMultiplayer || hud.isLanHost {
+                        Button {
+                            engine.restartMatch()
+                            showPauseMenu = false
+                            engine.paused = false
+                            hud = engine.buildHudSnapshot(fps: hud.fps)
+                        } label: {
+                            Label("Chơi Lại", systemImage: "arrow.clockwise")
+                                .font(.caption.bold())
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(TacticalPalette.textPrimary)
+                    }
+
+                    Button {
+                        showPauseMenu = false
+                        coordinator.exitMatchToMenu()
+                    } label: {
+                        Label("Thoát Menu", systemImage: "rectangle.portrait.and.arrow.right")
+                            .font(.caption.bold())
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(TacticalPalette.dangerRed)
+                }
+            }
+            .foregroundStyle(TacticalPalette.textPrimary)
+            .padding(18)
+            .frame(maxWidth: 400)
+            .background(TacticalPalette.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(TacticalPalette.hlAmberGold.opacity(0.7), lineWidth: 1.5))
+            .padding()
         }
     }
 
     private func timeString(_ totalSeconds: Int) -> String {
         let mins = totalSeconds / 60
         let secs = totalSeconds % 60
-        return String(format: "%d:%02d", mins, secs)
+        return String(format: "%02d:%02d", mins, secs)
     }
 }

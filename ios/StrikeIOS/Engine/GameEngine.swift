@@ -19,6 +19,7 @@ final class GameEngine: ObservableObject {
     var grenades: [GrenadeEntity] = []
     var smokeClouds: [SmokeCloudEntity] = []
     var tracers: [BulletTracer] = []
+    var particles: [HitParticle] = []
     var killFeed: [KillFeedEntry] = []
 
     var roundPhase: RoundPhase = .freezeTime
@@ -39,11 +40,19 @@ final class GameEngine: ObservableObject {
     var hitMarkerAlpha: Float = 0
     var hitMarkerHeadshot: Bool = false
     var damageFlashAlpha: Float = 0
+    var paused: Bool = false
+
+    var spectatorMode: SpectatorMode = .followTarget
+    var spectatorTargetId: Int? = nil
+    var spectatorCamX: Float = 0
+    var spectatorCamY: Float = 6
+    var spectatorCamZ: Float = 0
+    var spectatorCamYawDeg: Float = 0
+    var spectatorCamPitchDeg: Float = 15
+    var spectatorVerticalMove: Float = 0
 
     private var jumpQueued = false
     private var footstepTimer: Float = 0
-    private var spectatorMode: SpectatorMode = .followTarget
-    private var spectatorTargetId: Int? = nil
     private var nextEntityId: Int = 100
     private var nextKillId: Int64 = 1
     private var pendingLanFx: [LanFxEvent] = []
@@ -121,8 +130,46 @@ final class GameEngine: ObservableObject {
     // MARK: - Controls
 
     func addLookDelta(dxDeg: Float, dyDeg: Float) {
+        if paused { return }
+        if !player.alive && spectatorMode == .freeRoam {
+            spectatorCamYawDeg = (spectatorCamYawDeg + dxDeg).truncatingRemainder(dividingBy: 360)
+            spectatorCamPitchDeg = min(max(spectatorCamPitchDeg + dyDeg, -82), 82)
+            return
+        }
         player.yawDeg = (player.yawDeg + dxDeg).truncatingRemainder(dividingBy: 360)
         player.pitchDeg = min(max(player.pitchDeg + dyDeg, -82), 82)
+    }
+
+    func setSpectatorFreeRoam() {
+        spectatorMode = .freeRoam
+        spectatorTargetId = nil
+    }
+
+    func cycleSpectatorTarget() {
+        let aliveOthers = combatants.filter { $0.alive && $0.id != player.id }
+        guard !aliveOthers.isEmpty else {
+            spectatorMode = .freeRoam
+            spectatorTargetId = nil
+            return
+        }
+        spectatorMode = .followTarget
+        if let cur = spectatorTargetId, let idx = aliveOthers.firstIndex(where: { $0.id == cur }) {
+            spectatorTargetId = aliveOthers[(idx + 1) % aliveOthers.count].id
+        } else {
+            let teammates = aliveOthers.filter { $0.team == player.team }
+            spectatorTargetId = (teammates.first ?? aliveOthers.first)?.id
+        }
+    }
+
+    func currentSpectatorTarget() -> Combatant? {
+        guard !player.alive, spectatorMode == .followTarget else { return nil }
+        if let tid = spectatorTargetId, let found = combatants.first(where: { $0.id == tid && $0.alive }) {
+            return found
+        }
+        let aliveOthers = combatants.filter { $0.alive && $0.id != player.id }
+        let fallback = aliveOthers.first(where: { $0.team == player.team }) ?? aliveOthers.first
+        spectatorTargetId = fallback?.id
+        return fallback
     }
 
     func queueJump() {
@@ -155,6 +202,18 @@ final class GameEngine: ObservableObject {
             return
         }
         toggleScopeOrSilencerFor(player, playSound: true)
+    }
+
+    func toggleSilencerOnly() {
+        if isClientMirror {
+            onClientAction?(LanActionEvent(type: .toggleSilencer))
+            return
+        }
+        let inst = player.activeWeapon()
+        if inst.type.spec.hasSilencer {
+            inst.silenced.toggle()
+            soundEngine.play(.reload, volume: 0.5)
+        }
     }
 
     func switchSlot(_ slot: WeaponSlot) {
@@ -243,9 +302,53 @@ final class GameEngine: ObservableObject {
         }
     }
 
+    func restartMatch() {
+        if isClientMirror {
+            onClientAction?(LanActionEvent(type: .restartMatch))
+            return
+        }
+        roundNumber = 1
+        ctScore = 0
+        tScore = 0
+        killFeed.removeAll()
+        tracers.removeAll()
+        particles.removeAll()
+        for c in combatants {
+            c.kills = 0
+            c.deaths = 0
+            c.money = setup.startingMoney
+            c.primaryWeapon = nil
+            c.heGrenadeCount = 0
+            c.smokeGrenadeCount = 0
+            c.armor = 0
+            c.hasHelmet = false
+            c.alive = true
+        }
+        resetRound(isFirstRound: true)
+    }
+
+    func switchPlayerTeam(_ newTeam: Team) {
+        guard player.team != newTeam else { return }
+        if isClientMirror {
+            onClientAction?(LanActionEvent(type: .switchTeam, arg0: newTeam.rawValue))
+            return
+        }
+        player.team = newTeam
+        player.archetype = newTeam == .counterTerrorist ? .ctSwatCaptain : .tCrimsonIdol
+        player.primaryWeapon = nil
+        player.secondaryWeapon = WeaponInstance(type: newTeam == .counterTerrorist ? .usp45 : .glock18)
+        player.activeSlot = .secondary
+        player.heGrenadeCount = 0
+        player.smokeGrenadeCount = 0
+        player.scopeLevel = 0
+        respawnCombatant(player)
+        player.visualY = player.y
+    }
+
     // MARK: - Main Simulation Tick
 
     func step(dt rawDt: Float) {
+        if paused { return }
         let dt = min(max(rawDt, 0.001), 0.05)
 
         if hitMarkerAlpha > 0 { hitMarkerAlpha = max(0, hitMarkerAlpha - dt * 3.2) }
@@ -256,9 +359,23 @@ final class GameEngine: ObservableObject {
         }
         tracers.removeAll { $0.lifeSec <= 0 }
         for i in tracers.indices { tracers[i].lifeSec -= dt }
+        particles.removeAll { $0.lifeSec <= 0 }
+        for i in particles.indices {
+            particles[i].lifeSec -= dt
+            particles[i].vy -= 14.0 * dt
+            particles[i].x += particles[i].vx * dt
+            particles[i].y += particles[i].vy * dt
+            particles[i].z += particles[i].vz * dt
+        }
+
+        if !player.alive {
+            updateSpectatorCamera(dt: dt)
+        }
 
         if isClientMirror {
-            // Client mirror only steps local visual recoil/footstep feel; authoritative state comes from HostSnapshotData
+            for c in combatants {
+                c.visualY += (c.y - c.visualY) * min(1, dt * 18.0)
+            }
             updateChickens(dt: dt)
             return
         }
@@ -328,14 +445,21 @@ final class GameEngine: ObservableObject {
             }
 
             c.crouchBlend += ((c.crouching ? 1.0 : 0.0) - c.crouchBlend) * min(1, dt * 12)
+            let targetAim: Float = (c.shootStanceTimer > 0 || c.scopeLevel > 0) ? 1.0 : 0.0
+            c.aimBlend += (targetAim - c.aimBlend) * min(1, dt * 10.0)
             let speedHoriz = sqrt(c.vx * c.vx + c.vz * c.vz)
             c.moveBlend = min(1, speedHoriz / 5.2)
             if speedHoriz > 0.35 && c.onGround {
                 c.walkCycle += speedHoriz * dt * 2.1
             }
+            let yawRadLean = c.bodyYawDeg * .pi / 180.0
+            let sideSpeed = c.vx * cos(yawRadLean) + c.vz * sin(yawRadLean)
+            let targetLean = min(max(sideSpeed * 1.4, -7.0), 7.0)
+            c.strafeLeanDeg += (targetLean - c.strafeLeanDeg) * min(1, dt * 10.0)
 
             if roundPhase == .freezeTime {
                 c.vx = 0; c.vz = 0
+                c.visualY += (c.y - c.visualY) * min(1, dt * 18.0)
                 continue
             }
 
@@ -349,6 +473,7 @@ final class GameEngine: ObservableObject {
             } else {
                 updateBotAI(c, dt: dt)
             }
+            c.visualY += (c.y - c.visualY) * min(1, dt * 18.0)
         }
 
         updateHostages(dt: dt)
@@ -356,6 +481,32 @@ final class GameEngine: ObservableObject {
         updateGrenades(dt: dt)
         updateSmokeClouds(dt: dt)
         updateChickens(dt: dt)
+    }
+
+    private func updateSpectatorCamera(dt: Float) {
+        if spectatorMode == .followTarget, let target = currentSpectatorTarget() {
+            spectatorCamX = target.x
+            spectatorCamY = target.visualY + target.eyeHeight()
+            spectatorCamZ = target.z
+            spectatorCamYawDeg = target.yawDeg
+            spectatorCamPitchDeg = target.pitchDeg
+            return
+        }
+        spectatorMode = .freeRoam
+        let yr = spectatorCamYawDeg * .pi / 180.0
+        let pr = spectatorCamPitchDeg * .pi / 180.0
+        let fwdX = sin(yr) * cos(pr)
+        let fwdY = -sin(pr)
+        let fwdZ = -cos(yr) * cos(pr)
+        let rightX = cos(yr)
+        let rightZ = sin(yr)
+        let flySpeed: Float = 11.5
+        spectatorCamX += (fwdX * moveInputY + rightX * moveInputX) * flySpeed * dt
+        spectatorCamY += (fwdY * moveInputY + spectatorVerticalMove) * flySpeed * dt
+        spectatorCamZ += (fwdZ * moveInputY + rightZ * moveInputX) * flySpeed * dt
+        spectatorCamX = min(max(spectatorCamX, mapData.worldMinX - 4), mapData.worldMaxX + 4)
+        spectatorCamY = min(max(spectatorCamY, 1.0), 38.0)
+        spectatorCamZ = min(max(spectatorCamZ, mapData.worldMinZ - 4), mapData.worldMaxZ + 4)
     }
 
     private func updatePlayerMovement(dt: Float) {
@@ -519,9 +670,9 @@ final class GameEngine: ObservableObject {
         var effectiveYaw = shooter.yawDeg
         var effectivePitch = shooter.pitchDeg
         if shooter.isPlayer && autoAimLockEnabled && spec.slot != .knife {
-            if let lock = findAutoAimCandidate(for: shooter) {
-                effectiveYaw = lock.0
-                effectivePitch = lock.1
+            if let lock = findAutoAimCandidateDetail(for: shooter) {
+                effectiveYaw = lock.yaw
+                effectivePitch = lock.pitch
             }
         }
 
@@ -545,9 +696,13 @@ final class GameEngine: ObservableObject {
             let endX: Float, endY: Float, endZ: Float
             if let ch = cHit {
                 endX = ch.hitX; endY = ch.hitY; endZ = ch.hitZ
+                spawnHitParticles(x: endX, y: endY, z: endZ, isBlood: true, count: spec.pellets > 1 ? 2 : 5)
                 applyDamage(attacker: shooter, victim: ch.combatant, baseDmg: Float(spec.damage), armorPen: spec.armorPenetration, zone: ch.zone, weaponCode: spec.shortCode, killReward: spec.killReward)
             } else if let wh = worldHit {
                 endX = wh.hitX; endY = wh.hitY; endZ = wh.hitZ
+                if spec.pellets == 1 || Int.random(in: 0..<3) == 0 {
+                    spawnHitParticles(x: endX, y: endY, z: endZ, isBlood: false, count: spec.pellets > 1 ? 2 : 4)
+                }
             } else {
                 endX = ox + dx * maxRange; endY = oy + dy * maxRange; endZ = oz + dz * maxRange
             }
@@ -561,7 +716,28 @@ final class GameEngine: ObservableObject {
         }
     }
 
-    private func findAutoAimCandidate(for shooter: Combatant) -> (Float, Float)? {
+    private func spawnHitParticles(x: Float, y: Float, z: Float, isBlood: Bool, count: Int) {
+        for _ in 0..<count {
+            let p = HitParticle(
+                x: x, y: y, z: z,
+                vx: Float.random(in: -2.4...2.4),
+                vy: Float.random(in: 0.6...3.4),
+                vz: Float.random(in: -2.4...2.4),
+                lifeSec: Float.random(in: 0.16...0.34),
+                maxLifeSec: 0.34,
+                size: isBlood ? Float.random(in: 0.032...0.055) : Float.random(in: 0.025...0.045),
+                r: isBlood ? 0.78 : 0.96,
+                g: isBlood ? 0.08 : 0.78,
+                b: isBlood ? 0.10 : 0.42
+            )
+            particles.append(p)
+        }
+        if particles.count > 90 {
+            particles.removeFirst(particles.count - 90)
+        }
+    }
+
+    private func findAutoAimCandidateDetail(for shooter: Combatant) -> (yaw: Float, pitch: Float, name: String, dist: Float)? {
         let oy = shooter.y + shooter.eyeHeight()
         let yawRad = shooter.yawDeg * .pi / 180.0
         let pitchRad = shooter.pitchDeg * .pi / 180.0
@@ -570,7 +746,7 @@ final class GameEngine: ObservableObject {
         let fz = -cos(yawRad) * cos(pitchRad)
 
         var bestDot: Float = 0.965 // ~15 deg cone
-        var bestAngles: (Float, Float)? = nil
+        var bestResult: (yaw: Float, pitch: Float, name: String, dist: Float)? = nil
         for enemy in combatants where enemy.alive && enemy.team != shooter.team {
             let tx = enemy.x - shooter.x
             let ty = (enemy.y + enemy.eyeHeight() * 0.85) - oy
@@ -581,10 +757,10 @@ final class GameEngine: ObservableObject {
             if dot > bestDot && PhysicsAndRaycast.hasLineOfSight(x1: shooter.x, y1: oy, z1: shooter.z, x2: enemy.x, y2: enemy.y + enemy.eyeHeight() * 0.85, z2: enemy.z, map: mapData) {
                 bestDot = dot
                 let horiz = max(0.01, sqrt(tx * tx + tz * tz))
-                bestAngles = (atan2(tx, -tz) * 180.0 / .pi, -atan2(ty, horiz) * 180.0 / .pi)
+                bestResult = (atan2(tx, -tz) * 180.0 / .pi, -atan2(ty, horiz) * 180.0 / .pi, enemy.name, d)
             }
         }
-        return bestAngles
+        return bestResult
     }
 
     private func applyDamage(attacker: Combatant?, victim: Combatant, baseDmg: Float, armorPen: Float, zone: HitZone, weaponCode: String, killReward: Int) {
@@ -617,6 +793,16 @@ final class GameEngine: ObservableObject {
             victim.deathFallBackward = Bool.random()
             victim.deathSideRollDeg = Float.random(in: -22...22)
             if setup.mode == .deathmatch { victim.respawnTimerSec = 3.0 }
+            if victim.isPlayer {
+                spectatorCamX = victim.x
+                spectatorCamY = victim.y + 2.4
+                spectatorCamZ = victim.z
+                spectatorCamYawDeg = victim.yawDeg
+                spectatorCamPitchDeg = 18
+                spectatorMode = .followTarget
+                spectatorTargetId = nil
+                _ = currentSpectatorTarget()
+            }
 
             if let att = attacker, att.id != victim.id {
                 att.kills += 1
@@ -843,8 +1029,9 @@ final class GameEngine: ObservableObject {
                 sp = tSpawns[tIdx % max(1, tSpawns.count)]
                 tIdx += 1
             }
-            c.x = sp.x; c.y = sp.y; c.z = sp.z; c.yawDeg = sp.yawDeg; c.bodyYawDeg = sp.yawDeg; c.pitchDeg = 0
+            c.x = sp.x; c.y = sp.y; c.visualY = sp.y; c.z = sp.z; c.yawDeg = sp.yawDeg; c.bodyYawDeg = sp.yawDeg; c.pitchDeg = 0
             c.vx = 0; c.vy = 0; c.vz = 0; c.onGround = true; c.crouching = false
+            c.aimBlend = 0; c.strafeLeanDeg = 0
             c.health = 100; c.alive = true; c.reloadTimerSec = 0; c.scopeLevel = 0
             if isFirstRound || !c.alive {
                 c.secondaryWeapon = WeaponInstance(type: c.team == .counterTerrorist ? .usp45 : .glock18)
@@ -862,8 +1049,8 @@ final class GameEngine: ObservableObject {
     private func respawnCombatant(_ c: Combatant) {
         let pool = mapData.spawns.filter { $0.team == nil || $0.team == c.team }
         let sp = pool.randomElement() ?? mapData.spawns[0]
-        c.x = sp.x; c.y = sp.y; c.z = sp.z; c.yawDeg = sp.yawDeg; c.bodyYawDeg = sp.yawDeg; c.pitchDeg = 0
-        c.vx = 0; c.vy = 0; c.vz = 0; c.health = 100; c.alive = true; c.spawnProtectSec = 1.5
+        c.x = sp.x; c.y = sp.y; c.visualY = sp.y; c.z = sp.z; c.yawDeg = sp.yawDeg; c.bodyYawDeg = sp.yawDeg; c.pitchDeg = 0
+        c.vx = 0; c.vy = 0; c.vz = 0; c.aimBlend = 0; c.strafeLeanDeg = 0; c.health = 100; c.alive = true; c.spawnProtectSec = 1.5
         if !c.isPlayer && !c.isRemoteHuman { autoBuyForCombatant(c) }
     }
 
@@ -919,6 +1106,49 @@ final class GameEngine: ObservableObject {
                 soundEngine.play(.hostageRescue, volume: 0.65)
                 return
             }
+        }
+        // Swap / pick up nearby dropped or map weapon
+        if let p = nearestWeaponPickup(for: c) {
+            guard let wt = p.weaponType else { return }
+            if wt.spec.slot == .primary {
+                if let old = c.primaryWeapon {
+                    let drop = PickupEntity(id: nextEntityId, x: c.x, y: c.y + 0.35, z: c.z, kind: .weapon, weaponType: old.type, isDropped: true, clipAmmo: old.clipAmmo, reserveAmmo: old.reserveAmmo, silenced: old.silenced, yawDeg: c.yawDeg)
+                    drop.dropperLockId = c.id
+                    drop.dropperLockSec = 1.0
+                    nextEntityId += 1
+                    pickups.append(drop)
+                }
+                c.primaryWeapon = WeaponInstance(type: wt, clipAmmo: p.clipAmmo, reserveAmmo: p.reserveAmmo, silenced: p.silenced)
+                c.activeSlot = .primary
+            } else if wt.spec.slot == .secondary {
+                if let old = c.secondaryWeapon {
+                    let drop = PickupEntity(id: nextEntityId, x: c.x, y: c.y + 0.35, z: c.z, kind: .weapon, weaponType: old.type, isDropped: true, clipAmmo: old.clipAmmo, reserveAmmo: old.reserveAmmo, silenced: old.silenced, yawDeg: c.yawDeg)
+                    drop.dropperLockId = c.id
+                    drop.dropperLockSec = 1.0
+                    nextEntityId += 1
+                    pickups.append(drop)
+                }
+                c.secondaryWeapon = WeaponInstance(type: wt, clipAmmo: p.clipAmmo, reserveAmmo: p.reserveAmmo, silenced: p.silenced)
+                c.activeSlot = .secondary
+            }
+            if c.isPlayer { soundEngine.play(.buyItem, volume: 0.7) }
+            if p.isDropped {
+                pickups.removeAll { $0.id == p.id }
+            } else {
+                p.cooldownSec = 14.0
+            }
+        }
+    }
+
+    private func nearestWeaponPickup(for c: Combatant) -> PickupEntity? {
+        pickups.filter { p in
+            guard p.kind == .weapon, p.weaponType != nil, p.cooldownSec <= 0 else { return false }
+            let dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z
+            return sqrt(dx * dx + dy * dy + dz * dz) < 2.4
+        }.min { a, b in
+            let da = (a.x - c.x)*(a.x - c.x) + (a.z - c.z)*(a.z - c.z)
+            let db = (b.x - c.x)*(b.x - c.x) + (b.z - c.z)*(b.z - c.z)
+            return da < db
         }
     }
 
@@ -1028,6 +1258,9 @@ final class GameEngine: ObservableObject {
         case .useAction: triggerUseActionFor(actor)
         case .fireTap: fireCombatantShot(actor)
         case .dropWeapon: dropActiveWeaponFor(actor)
+        case .toggleSilencer:
+            let inst = actor.activeWeapon()
+            if inst.type.spec.hasSilencer { inst.silenced.toggle() }
         default: break
         }
     }
@@ -1075,13 +1308,20 @@ final class GameEngine: ObservableObject {
         bannerTitle = snap.bannerTitle; bannerSubtitle = snap.bannerSubtitle; killFeed = snap.killFeed
 
         for cs in snap.combatants {
-            let target = combatants.first(where: { $0.id == cs.id }) ?? {
+            let existing = combatants.first(where: { $0.id == cs.id })
+            let wasNew = (existing == nil)
+            let oldAlive = existing?.alive ?? false
+            let target = existing ?? {
                 let nc = Combatant(id: cs.id, name: cs.name, isPlayer: cs.id == player.id, team: cs.team, archetype: cs.archetype)
+                nc.visualY = cs.y
                 combatants.append(nc)
                 return nc
             }()
             target.team = cs.team
             target.x = cs.x; target.y = cs.y; target.z = cs.z
+            if wasNew || (!oldAlive && cs.alive) {
+                target.visualY = cs.y
+            }
             target.vx = cs.vx; target.vy = cs.vy; target.vz = cs.vz
             if !target.isPlayer { target.yawDeg = cs.yawDeg; target.pitchDeg = cs.pitchDeg }
             target.bodyYawDeg = cs.bodyYawDeg; target.onGround = cs.onGround; target.crouching = cs.crouching
@@ -1138,13 +1378,16 @@ final class GameEngine: ObservableObject {
 
     // MARK: - HUD Snapshot
 
-    func buildHudSnapshot() -> HudSnapshot {
+    func buildHudSnapshot(fps: Int = 60) -> HudSnapshot {
         let activeInst = player.activeWeapon()
         let spec = activeInst.type.spec
         let relProg: Float = (spec.reloadTimeSec > 0 && player.reloadTimerSec > 0) ? max(0, min(1, 1.0 - player.reloadTimerSec / spec.reloadTimeSec)) : 0
         let nearHostage = player.team == .counterTerrorist && hostages.contains { h in
             h.alive && !h.rescued && sqrt((h.x - player.x)*(h.x - player.x) + (h.z - player.z)*(h.z - player.z)) < 2.6
         }
+        let nearWeaponName = player.alive ? nearestWeaponPickup(for: player)?.weaponType?.shortCode : nil
+        let lockDetail = (player.alive && autoAimLockEnabled && spec.slot != .knife) ? findAutoAimCandidateDetail(for: player) : nil
+        let specTargetName = currentSpectatorTarget()?.name
 
         var blips: [RadarBlip] = []
         for c in combatants where c.alive {
@@ -1177,21 +1420,25 @@ final class GameEngine: ObservableObject {
             hasSecondary: player.secondaryWeapon != nil, secondaryType: player.secondaryWeapon?.type,
             hasGrenade: player.hasAnyGrenade(), heCount: player.heGrenadeCount, smokeCount: player.smokeGrenadeCount, activeGrenadeType: player.grenadeWeapon?.type,
             crosshairSpread: spec.baseSpread + player.recoilSpreadBonus + player.moveBlend * spec.moveSpreadPenalty,
-            aimingAtEnemy: findAutoAimCandidate(for: player) != nil, autoAimLockEnabled: autoAimLockEnabled,
+            aimingAtEnemy: lockDetail != nil, autoAimLockEnabled: autoAimLockEnabled,
+            lockedTargetName: lockDetail?.name, lockedTargetDistance: lockDetail?.dist ?? 0,
             hitMarkerAlpha: hitMarkerAlpha, hitMarkerHeadshot: hitMarkerHeadshot, damageFlashAlpha: damageFlashAlpha,
-            nearHostagePrompt: nearHostage,
+            nearHostagePrompt: nearHostage, nearPickupWeaponName: nearWeaponName,
             hostagesFollowing: hostages.filter { $0.followingPlayerId == player.id }.count,
             hostagesRescued: hostages.filter(\.rescued).count, totalHostages: hostages.count,
             ctAliveCount: combatants.filter { $0.team == .counterTerrorist && $0.alive }.count,
             tAliveCount: combatants.filter { $0.team == .terrorist && $0.alive }.count,
             bannerTitle: bannerTitle, bannerSubtitle: bannerSubtitle,
             killFeed: killFeed, radarBlips: blips,
-            playerYawDeg: player.yawDeg, playerX: player.x, playerZ: player.z,
+            playerYawDeg: player.alive ? player.yawDeg : spectatorCamYawDeg,
+            playerX: player.alive ? player.x : spectatorCamX,
+            playerZ: player.alive ? player.z : spectatorCamZ,
             worldMinX: mapData.worldMinX, worldMaxX: mapData.worldMaxX, worldMinZ: mapData.worldMinZ, worldMaxZ: mapData.worldMaxZ,
             scoreboard: sb, respawnTimeLeftSec: max(0, Int(ceil(player.respawnTimerSec))), fragLimit: setup.fragLimit,
-            spectatorMode: spectatorMode, spectatorTargetName: nil,
+            spectatorMode: spectatorMode, spectatorTargetName: specTargetName,
             isLanMultiplayer: isLanMultiplayer, isLanHost: isLanHost, lanRoleLabel: lanRoleLabel,
-            currentZoneName: computeCurrentZoneName()
+            currentZoneName: computeCurrentZoneName(),
+            fps: fps
         )
     }
 

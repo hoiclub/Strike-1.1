@@ -27,6 +27,7 @@ final class StrikeCoordinator: ObservableObject {
     @Published var sensitivity: Float = 1.0
     @Published var autoAimEnabled: Bool = true
     @Published var soundEnabled: Bool = true
+    @Published var showFps: Bool = true
     @Published var touchHudConfig: TouchHudConfig = TouchHudConfigStore.load()
 
     @Published var activeEngine: GameEngine?
@@ -37,6 +38,10 @@ final class StrikeCoordinator: ObservableObject {
     let lanManager = LanMultiplayerManager()
 
     init() {
+        sensitivity = Float(touchHudConfig.lookSensitivity)
+        autoAimEnabled = touchHudConfig.autoAimLock
+        soundEnabled = touchHudConfig.soundEnabled
+        showFps = touchHudConfig.showFps
         soundEngine.enabled = soundEnabled
         soundEngine.start()
         lanManager.onStartClientMatch = { [weak self] payload in

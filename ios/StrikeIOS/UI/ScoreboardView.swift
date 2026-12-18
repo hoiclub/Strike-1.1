@@ -22,10 +22,10 @@ struct ScoreboardView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(hud.map.title.uppercased()) • \(hud.mode == .deathmatch ? "DEATHMATCH" : "VÒNG \(hud.roundNumber)/\(hud.maxRounds)")")
                             .font(.headline.bold())
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(TacticalPalette.hlAmberGold)
                         Text(hud.isLanMultiplayer ? "LAN Wi-Fi: \(hud.lanRoleLabel)" : "Đấu Offline với Bot")
                             .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.7))
+                            .foregroundStyle(TacticalPalette.textSecondary)
                     }
 
                     Spacer()
@@ -33,10 +33,10 @@ struct ScoreboardView: View {
                     HStack(spacing: 16) {
                         Label("CT: \(hud.ctScore)", systemImage: "shield.fill")
                             .font(.subheadline.bold())
-                            .foregroundStyle(.cyan)
+                            .foregroundStyle(TacticalPalette.ctPoliceBlue)
                         Label("T: \(hud.tScore)", systemImage: "flame.fill")
                             .font(.subheadline.bold())
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(TacticalPalette.terroristCrimson)
                     }
 
                     Button(action: onClose) {
@@ -49,14 +49,14 @@ struct ScoreboardView: View {
                 Divider().background(Color.white.opacity(0.2))
 
                 HStack(alignment: .top, spacing: 12) {
-                    teamTable(title: "ĐẶC NHIỆM (CT)", accent: .cyan, rows: ctRows)
-                    teamTable(title: "KHỦNG BỐ (T)", accent: .orange, rows: tRows)
+                    teamTable(title: "ĐẶC NHIỆM (CT)", accent: TacticalPalette.ctPoliceBlue, rows: ctRows)
+                    teamTable(title: "KHỦNG BỐ (T)", accent: TacticalPalette.terroristCrimson, rows: tRows)
                 }
             }
             .padding(16)
             .frame(maxWidth: 700, maxHeight: 390)
-            .background(Color(red: 0.08, green: 0.09, blue: 0.12).opacity(0.95), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.2), lineWidth: 1))
+            .background(TacticalPalette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(TacticalPalette.hlAmberGold.opacity(0.45), lineWidth: 1.2))
             .padding()
         }
     }

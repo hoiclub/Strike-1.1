@@ -32,24 +32,24 @@ struct BuyMenuView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("CỬA HÀNG VŨ KHÍ (\(hud.playerTeam.shortCode))")
                             .font(.headline.bold())
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(TacticalPalette.hlAmberGold)
                         Text(
                             canBuyNow
                             ? (hud.mode == .deathmatch ? "Deathmatch: Mua mọi lúc" : "Thời gian mua còn: \(hud.buyTimeLeftSec)s")
                             : "Chỉ được mua tại khu vực xuất phát (Buy Zone)"
                         )
                         .font(.caption)
-                        .foregroundStyle(canBuyNow ? .green : .red)
+                        .foregroundStyle(canBuyNow ? TacticalPalette.csHudGreen : TacticalPalette.dangerRed)
                     }
 
                     Spacer()
 
                     Text("$\(hud.money)")
                         .font(.title3.monospacedDigit().bold())
-                        .foregroundStyle(.green)
+                        .foregroundStyle(TacticalPalette.csHudGreen)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(Color.green.opacity(0.16), in: Capsule())
+                        .background(TacticalPalette.csHudGreen.opacity(0.16), in: Capsule())
 
                     Button {
                         onAutoBuy()
@@ -59,7 +59,8 @@ struct BuyMenuView: View {
                             .font(.caption.bold())
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(.orange)
+                    .tint(TacticalPalette.hlAmberGold)
+                    .foregroundStyle(TacticalPalette.background)
                     .disabled(!canBuyNow)
 
                     Button(action: onClose) {
@@ -84,15 +85,15 @@ struct BuyMenuView: View {
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 9)
                                     .background(
-                                        selectedCategory == cat ? Color.orange.opacity(0.35) : Color.white.opacity(0.08),
+                                        selectedCategory == cat ? TacticalPalette.hlAmberGold.opacity(0.28) : TacticalPalette.surfaceElevated.opacity(0.75),
                                         in: RoundedRectangle(cornerRadius: 8)
                                     )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 8)
-                                            .stroke(selectedCategory == cat ? Color.orange : Color.clear, lineWidth: 1.2)
+                                            .stroke(selectedCategory == cat ? TacticalPalette.hlAmberGold : TacticalPalette.surfaceBorder, lineWidth: 1.2)
                                     )
                             }
-                            .foregroundStyle(.white)
+                            .foregroundStyle(selectedCategory == cat ? TacticalPalette.hlAmberGold : TacticalPalette.textPrimary)
                         }
 
                         Spacer()
@@ -200,8 +201,8 @@ struct BuyMenuView: View {
             }
             .padding(16)
             .frame(maxWidth: 740, maxHeight: 410)
-            .background(Color(red: 0.09, green: 0.10, blue: 0.13).opacity(0.96), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.orange.opacity(0.4), lineWidth: 1.5))
+            .background(TacticalPalette.surface.opacity(0.97), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(TacticalPalette.hlAmberGold.opacity(0.55), lineWidth: 1.5))
             .padding()
         }
     }

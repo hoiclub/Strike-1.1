@@ -1,6 +1,37 @@
 import Foundation
 
+struct ItalyRadarRect {
+    let minX: Float
+    let minZ: Float
+    let maxX: Float
+    let maxZ: Float
+    let kind: Int // 0 = street/plaza, 1 = elevated/stairs, 2 = cellar/tunnel, 3 = rescue/hostage highlight, 4 = T-spawn highlight
+}
+
 enum MapBuilderFactory {
+    static let italyRadarRegions: [ItalyRadarRect] = [
+        // CT Spawn Courtyard & Rescue Zone
+        ItalyRadarRect(minX: -21.5, minZ: 34.0, maxX: -12.0, maxZ: 50.0, kind: 0),
+        ItalyRadarRect(minX: -20.5, minZ: 37.0, maxX: -13.0, maxZ: 47.0, kind: 3),
+        // CT-to-Market Ramp & West Balcony
+        ItalyRadarRect(minX: -13.5, minZ: 18.0, maxX: -6.5, maxZ: 35.0, kind: 1),
+        ItalyRadarRect(minX: -28.5, minZ: 42.0, maxX: -21.5, maxZ: 50.0, kind: 1),
+        // Market Courtyard
+        ItalyRadarRect(minX: 0.0, minZ: 1.5, maxX: 19.0, maxZ: 16.5, kind: 0),
+        // East Long Ramp to T Spawn
+        ItalyRadarRect(minX: 13.0, minZ: -49.0, maxX: 21.0, maxZ: 1.5, kind: 1),
+        // Mid Plaza & Connector
+        ItalyRadarRect(minX: -9.0, minZ: -53.0, maxX: 10.0, maxZ: -10.0, kind: 0),
+        ItalyRadarRect(minX: -4.0, minZ: -61.0, maxX: 2.5, maxZ: -49.0, kind: 1),
+        // West Corridor & Upper Apartments
+        ItalyRadarRect(minX: -30.5, minZ: -5.0, maxX: -22.0, maxZ: 34.0, kind: 2),
+        ItalyRadarRect(minX: -38.0, minZ: -45.0, maxX: -27.0, maxZ: -4.0, kind: 1),
+        ItalyRadarRect(minX: -29.0, minZ: -55.0, maxX: -4.0, maxZ: -46.0, kind: 0),
+        // T Spawn Courtyard & Hostage House
+        ItalyRadarRect(minX: 2.0, minZ: -60.0, maxX: 12.5, maxZ: -48.0, kind: 4),
+        ItalyRadarRect(minX: 13.5, minZ: -64.5, maxX: 25.5, maxZ: -55.0, kind: 3)
+    ]
+
     static func build(map: GameMap, objMesh: ObjMapMesh?) -> GameMapData {
         switch map {
         case .csItaly: return buildItaly(objMesh: objMesh)

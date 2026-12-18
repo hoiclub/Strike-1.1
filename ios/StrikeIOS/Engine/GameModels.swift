@@ -260,6 +260,9 @@ final class Combatant {
     var aimBlend: Float = 0
     var crouchBlend: Float = 0
     var bodyYawDeg: Float = 0
+    var visualY: Float = 0
+    var strafeLeanDeg: Float = 0
+    var idlePhase: Float = Float.random(in: 0...(2 * .pi))
     var deathCorpseTimerSec: Float = 0
     var deathElapsedSec: Float = 0
     var deathFallBackward: Bool = true
@@ -436,6 +439,22 @@ struct BulletTracer: Identifiable {
     let isTeamBlue: Bool
 }
 
+struct HitParticle: Identifiable {
+    let id = UUID()
+    var x: Float
+    var y: Float
+    var z: Float
+    var vx: Float
+    var vy: Float
+    var vz: Float
+    var lifeSec: Float
+    let maxLifeSec: Float
+    let size: Float
+    let r: Float
+    let g: Float
+    let b: Float
+}
+
 struct KillFeedEntry: Identifiable {
     let id: Int64
     let killerName: String
@@ -506,6 +525,7 @@ struct HudSnapshot {
     var aimingAtEnemy: Bool = false
     var autoAimLockEnabled: Bool = true
     var lockedTargetName: String? = nil
+    var lockedTargetDistance: Float = 0
     var hitMarkerAlpha: Float = 0
     var hitMarkerHeadshot: Bool = false
     var damageFlashAlpha: Float = 0
@@ -536,4 +556,5 @@ struct HudSnapshot {
     var isLanHost: Bool = false
     var lanRoleLabel: String = ""
     var currentZoneName: String = ""
+    var fps: Int = 60
 }
