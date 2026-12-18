@@ -216,7 +216,7 @@ final class Combatant {
     let name: String
     let isPlayer: Bool
     var team: Team
-    let archetype: CosplayArchetype
+    var archetype: CosplayArchetype
 
     var x: Float = 0
     var y: Float = 0

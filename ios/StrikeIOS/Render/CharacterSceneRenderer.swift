@@ -113,7 +113,7 @@ final class CharacterSceneRenderer {
     }
 
     private func drawCollapsedCorpse(
-        _ c: Combatant, timeSec: Float, hurt: Boolean,
+        _ c: Combatant, timeSec: Float, hurt: Bool,
         skinR: Float, skinG: Float, skinB: Float
     ) {
         let rawT = clamp(c.deathElapsedSec / 0.42, 0, 1)

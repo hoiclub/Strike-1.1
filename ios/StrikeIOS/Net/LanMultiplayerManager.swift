@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import Network
 import Darwin
 
@@ -239,7 +240,10 @@ final class LanMultiplayerManager: ObservableObject {
         do {
             let params = NWParameters.tcp
             params.allowLocalEndpointReuse = true
-            let port = NWEndpoint.Port(integerLiteral: UInt16(LanConstants.tcpPort))
+            guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: LanConstants.tcpPort)) else {
+                uiState.errorMessage = "Cổng TCP không hợp lệ: \(LanConstants.tcpPort)"
+                return
+            }
             let listener = try NWListener(using: params, on: port)
             listener.service = NWListener.Service(name: String(currentRoomName.prefix(28)), type: LanConstants.bonjourServiceType)
             listener.newConnectionHandler = { [weak self] conn in
@@ -440,7 +444,11 @@ final class LanMultiplayerManager: ObservableObject {
         uiState.statusMessage = "Đang kết nối tới \(hostIp):\(tcpPort)..."
 
         let host = NWEndpoint.Host(hostIp)
-        let port = NWEndpoint.Port(integerLiteral: UInt16(tcpPort))
+        guard (1...65535).contains(tcpPort), let port = NWEndpoint.Port(rawValue: UInt16(tcpPort)) else {
+            uiState.isConnecting = false
+            uiState.errorMessage = "Cổng TCP không hợp lệ: \(tcpPort)"
+            return
+        }
         let conn = NWConnection(host: host, port: port, using: .tcp)
         clientConnection = conn
 

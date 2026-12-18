@@ -430,222 +430,231 @@ struct GameView: View {
         let sens = activeSensitivity
 
         return ZStack {
-            // Joystick (active alive & spectator free roam)
-            let joy = cfg.placement(for: .joystick)
-            if joy.visible {
-                let sz = CGFloat(106.0 * joy.scale)
-                VirtualJoystickControlView(sizePt: sz, opacity: joy.opacity) { mx, my in
-                    engine.moveInputX = mx
-                    engine.moveInputY = my
-                }
-                .position(x: CGFloat(joy.xRatio) * size.width, y: CGFloat(joy.yRatio) * size.height)
-            }
+            primaryTouchControls(size: size, cfg: cfg, isFirearm: isFirearm, sens: sens)
+            utilityTouchControls(size: size, cfg: cfg, isFirearm: isFirearm)
+        }
+    }
 
-            // Right Fire Button
-            let fireR = cfg.placement(for: .fireRight)
-            if fireR.visible && hud.playerAlive {
-                let sz = CGFloat(74.0 * fireR.scale)
-                HoldFireButtonView(
-                    sizePt: sz,
-                    opacity: fireR.opacity,
-                    sensitivity: sens,
-                    onFireChanged: { engine.fireHeld = $0 },
-                    onFireTap: { engine.triggerFireTap() },
-                    onDragLook: { dx, dy in engine.addLookDelta(dxDeg: dx, dyDeg: dy) }
-                )
-                .position(x: CGFloat(fireR.xRatio) * size.width, y: CGFloat(fireR.yRatio) * size.height)
+    @ViewBuilder
+    private func primaryTouchControls(size: CGSize, cfg: TouchHudConfig, isFirearm: Bool, sens: Float) -> some View {
+        // Joystick (active alive & spectator free roam)
+        let joy = cfg.placement(for: .joystick)
+        if joy.visible {
+            let sz = CGFloat(106.0 * joy.scale)
+            VirtualJoystickControlView(sizePt: sz, opacity: joy.opacity) { mx, my in
+                engine.moveInputX = mx
+                engine.moveInputY = my
             }
+            .position(x: CGFloat(joy.xRatio) * size.width, y: CGFloat(joy.yRatio) * size.height)
+        }
 
-            // Left Fire Button
-            let fireL = cfg.placement(for: .fireLeft)
-            if fireL.visible && hud.playerAlive {
-                let sz = CGFloat(56.0 * fireL.scale)
-                HoldFireButtonView(
-                    sizePt: sz,
-                    opacity: fireL.opacity,
-                    sensitivity: sens,
-                    onFireChanged: { engine.fireHeld = $0 },
-                    onFireTap: { engine.triggerFireTap() },
-                    onDragLook: { dx, dy in engine.addLookDelta(dxDeg: dx, dyDeg: dy) }
-                )
-                .position(x: CGFloat(fireL.xRatio) * size.width, y: CGFloat(fireL.yRatio) * size.height)
-            }
+        // Right Fire Button
+        let fireR = cfg.placement(for: .fireRight)
+        if fireR.visible && hud.playerAlive {
+            let sz = CGFloat(74.0 * fireR.scale)
+            HoldFireButtonView(
+                sizePt: sz,
+                opacity: fireR.opacity,
+                sensitivity: sens,
+                onFireChanged: { engine.fireHeld = $0 },
+                onFireTap: { engine.triggerFireTap() },
+                onDragLook: { dx, dy in engine.addLookDelta(dxDeg: dx, dyDeg: dy) }
+            )
+            .position(x: CGFloat(fireR.xRatio) * size.width, y: CGFloat(fireR.yRatio) * size.height)
+        }
 
-            // Scope / ADS Button
-            let scope = cfg.placement(for: .scopeAlt)
-            if scope.visible && hud.playerAlive && isFirearm {
-                let sz = CGFloat(52.0 * scope.scale)
+        // Left Fire Button
+        let fireL = cfg.placement(for: .fireLeft)
+        if fireL.visible && hud.playerAlive {
+            let sz = CGFloat(56.0 * fireL.scale)
+            HoldFireButtonView(
+                sizePt: sz,
+                opacity: fireL.opacity,
+                sensitivity: sens,
+                onFireChanged: { engine.fireHeld = $0 },
+                onFireTap: { engine.triggerFireTap() },
+                onDragLook: { dx, dy in engine.addLookDelta(dxDeg: dx, dyDeg: dy) }
+            )
+            .position(x: CGFloat(fireL.xRatio) * size.width, y: CGFloat(fireL.yRatio) * size.height)
+        }
+
+        // Scope / ADS Button
+        let scope = cfg.placement(for: .scopeAlt)
+        if scope.visible && hud.playerAlive && isFirearm {
+            let sz = CGFloat(52.0 * scope.scale)
+            ActionRoundButtonView(
+                sizePt: sz,
+                opacity: scope.opacity,
+                label: hud.scopeLevel > 0 ? "THOÁT" : "NGẮM",
+                accent: hud.scopeLevel > 0 ? TacticalPalette.hlAmberGold : TacticalPalette.ctPoliceBlue,
+                systemIcon: "viewfinder",
+                onClick: { engine.toggleScopeOrSilencer() }
+            )
+            .position(x: CGFloat(scope.xRatio) * size.width, y: CGFloat(scope.yRatio) * size.height)
+        }
+
+        // Silencer Toggle (M4A1 / USP)
+        let sil = cfg.placement(for: .silencer)
+        if sil.visible && hud.playerAlive && hud.activeWeapon.hasSilencer {
+            let sz = CGFloat(48.0 * sil.scale)
+            ActionRoundButtonView(
+                sizePt: sz,
+                opacity: sil.opacity,
+                label: hud.silenced ? "GỠ SIL" : "GẮN SIL",
+                accent: hud.silenced ? TacticalPalette.csHudGreen : TacticalPalette.textSecondary,
+                systemIcon: "slider.horizontal.3",
+                onClick: { engine.toggleSilencerOnly() }
+            )
+            .position(x: CGFloat(sil.xRatio) * size.width, y: CGFloat(sil.yRatio) * size.height)
+        }
+
+        // Reload Button
+        let reload = cfg.placement(for: .reload)
+        if reload.visible && hud.playerAlive {
+            let sz = CGFloat(52.0 * reload.scale)
+            ActionRoundButtonView(
+                sizePt: sz,
+                opacity: reload.opacity,
+                label: "NẠP",
+                accent: TacticalPalette.hlAmberGold,
+                systemIcon: "arrow.clockwise",
+                onClick: { engine.reloadPlayer() }
+            )
+            .position(x: CGFloat(reload.xRatio) * size.width, y: CGFloat(reload.yRatio) * size.height)
+        }
+    }
+
+    @ViewBuilder
+    private func utilityTouchControls(size: CGSize, cfg: TouchHudConfig, isFirearm: Bool) -> some View {
+        // Jump / Spectator Fly Up
+        let jump = cfg.placement(for: .jump)
+        if jump.visible {
+            let sz = CGFloat(52.0 * jump.scale)
+            if hud.playerAlive {
                 ActionRoundButtonView(
                     sizePt: sz,
-                    opacity: scope.opacity,
-                    label: hud.scopeLevel > 0 ? "THOÁT" : "NGẮM",
-                    accent: hud.scopeLevel > 0 ? TacticalPalette.hlAmberGold : TacticalPalette.ctPoliceBlue,
-                    systemIcon: "viewfinder",
-                    onClick: { engine.toggleScopeOrSilencer() }
+                    opacity: jump.opacity,
+                    label: "NHẢY",
+                    accent: TacticalPalette.textPrimary,
+                    systemIcon: "arrow.up",
+                    onClick: { engine.queueJump() }
                 )
-                .position(x: CGFloat(scope.xRatio) * size.width, y: CGFloat(scope.yRatio) * size.height)
-            }
-
-            // Silencer Toggle (M4A1 / USP)
-            let sil = cfg.placement(for: .silencer)
-            if sil.visible && hud.playerAlive && hud.activeWeapon.hasSilencer {
-                let sz = CGFloat(48.0 * sil.scale)
-                ActionRoundButtonView(
+                .position(x: CGFloat(jump.xRatio) * size.width, y: CGFloat(jump.yRatio) * size.height)
+            } else {
+                HoldActionRoundButtonView(
                     sizePt: sz,
-                    opacity: sil.opacity,
-                    label: hud.silenced ? "GỠ SIL" : "GẮN SIL",
-                    accent: hud.silenced ? TacticalPalette.csHudGreen : TacticalPalette.textSecondary,
-                    systemIcon: "slider.horizontal.3",
-                    onClick: { engine.toggleSilencerOnly() }
-                )
-                .position(x: CGFloat(sil.xRatio) * size.width, y: CGFloat(sil.yRatio) * size.height)
-            }
-
-            // Reload Button
-            let reload = cfg.placement(for: .reload)
-            if reload.visible && hud.playerAlive {
-                let sz = CGFloat(52.0 * reload.scale)
-                ActionRoundButtonView(
-                    sizePt: sz,
-                    opacity: reload.opacity,
-                    label: "NẠP",
+                    opacity: jump.opacity,
+                    label: "NÂNG",
                     accent: TacticalPalette.hlAmberGold,
-                    systemIcon: "arrow.clockwise",
-                    onClick: { engine.reloadPlayer() }
+                    systemIcon: "arrow.up",
+                    onHoldChanged: { held in engine.spectatorVerticalMove = held ? 1 : 0 }
                 )
-                .position(x: CGFloat(reload.xRatio) * size.width, y: CGFloat(reload.yRatio) * size.height)
+                .position(x: CGFloat(jump.xRatio) * size.width, y: CGFloat(jump.yRatio) * size.height)
             }
+        }
 
-            // Jump / Spectator Fly Up
-            let jump = cfg.placement(for: .jump)
-            if jump.visible {
-                let sz = CGFloat(52.0 * jump.scale)
-                if hud.playerAlive {
-                    ActionRoundButtonView(
-                        sizePt: sz,
-                        opacity: jump.opacity,
-                        label: "NHẢY",
-                        accent: TacticalPalette.textPrimary,
-                        systemIcon: "arrow.up",
-                        onClick: { engine.queueJump() }
-                    )
-                    .position(x: CGFloat(jump.xRatio) * size.width, y: CGFloat(jump.yRatio) * size.height)
-                } else {
-                    HoldActionRoundButtonView(
-                        sizePt: sz,
-                        opacity: jump.opacity,
-                        label: "NÂNG",
-                        accent: TacticalPalette.hlAmberGold,
-                        systemIcon: "arrow.up",
-                        onHoldChanged: { held in engine.spectatorVerticalMove = held ? 1 : 0 }
-                    )
-                    .position(x: CGFloat(jump.xRatio) * size.width, y: CGFloat(jump.yRatio) * size.height)
-                }
-            }
-
-            // Crouch / Spectator Fly Down
-            let crouch = cfg.placement(for: .crouch)
-            if crouch.visible {
-                let sz = CGFloat(50.0 * crouch.scale)
-                if hud.playerAlive {
-                    ActionRoundButtonView(
-                        sizePt: sz,
-                        opacity: crouch.opacity,
-                        label: engine.player.crouching ? "ĐỨNG" : "NGỒI",
-                        accent: engine.player.crouching ? TacticalPalette.hlAmberGold : TacticalPalette.textSecondary,
-                        systemIcon: "arrow.down.to.line",
-                        onClick: { engine.toggleCrouch() }
-                    )
-                    .position(x: CGFloat(crouch.xRatio) * size.width, y: CGFloat(crouch.yRatio) * size.height)
-                } else {
-                    HoldActionRoundButtonView(
-                        sizePt: sz,
-                        opacity: crouch.opacity,
-                        label: "HẠ",
-                        accent: TacticalPalette.ctPoliceBlue,
-                        systemIcon: "arrow.down.to.line",
-                        onHoldChanged: { held in engine.spectatorVerticalMove = held ? -1 : 0 }
-                    )
-                    .position(x: CGFloat(crouch.xRatio) * size.width, y: CGFloat(crouch.yRatio) * size.height)
-                }
-            }
-
-            // Use / Rescue Hostage / Pickup Dropped Gun (E)
-            let useBtn = cfg.placement(for: .useAction)
-            if useBtn.visible && hud.playerAlive && (hud.nearHostagePrompt || hud.nearPickupWeaponName != nil) {
-                let sz = CGFloat(54.0 * useBtn.scale)
+        // Crouch / Spectator Fly Down
+        let crouch = cfg.placement(for: .crouch)
+        if crouch.visible {
+            let sz = CGFloat(50.0 * crouch.scale)
+            if hud.playerAlive {
                 ActionRoundButtonView(
                     sizePt: sz,
-                    opacity: useBtn.opacity,
-                    label: hud.nearHostagePrompt ? "CỨU [E]" : "NHẶT [E]",
-                    accent: hud.nearHostagePrompt ? TacticalPalette.csHudGreen : TacticalPalette.hlAmberGold,
-                    systemIcon: "hand.raised.fill",
-                    onClick: { engine.triggerUseAction() }
+                    opacity: crouch.opacity,
+                    label: engine.player.crouching ? "ĐỨNG" : "NGỒI",
+                    accent: engine.player.crouching ? TacticalPalette.hlAmberGold : TacticalPalette.textSecondary,
+                    systemIcon: "arrow.down.to.line",
+                    onClick: { engine.toggleCrouch() }
                 )
-                .position(x: CGFloat(useBtn.xRatio) * size.width, y: CGFloat(useBtn.yRatio) * size.height)
-            }
-
-            // Drop Active Firearm (G)
-            let dropBtn = cfg.placement(for: .dropWeapon)
-            if dropBtn.visible && hud.playerAlive && isFirearm {
-                let sz = CGFloat(50.0 * dropBtn.scale)
-                ActionRoundButtonView(
+                .position(x: CGFloat(crouch.xRatio) * size.width, y: CGFloat(crouch.yRatio) * size.height)
+            } else {
+                HoldActionRoundButtonView(
                     sizePt: sz,
-                    opacity: dropBtn.opacity,
-                    label: "VỨT [G]",
-                    accent: TacticalPalette.terroristCrimson,
-                    systemIcon: "arrow.uturn.down.circle",
-                    onClick: { engine.dropActiveWeapon() }
+                    opacity: crouch.opacity,
+                    label: "HẠ",
+                    accent: TacticalPalette.ctPoliceBlue,
+                    systemIcon: "arrow.down.to.line",
+                    onHoldChanged: { held in engine.spectatorVerticalMove = held ? -1 : 0 }
                 )
-                .position(x: CGFloat(dropBtn.xRatio) * size.width, y: CGFloat(dropBtn.yRatio) * size.height)
+                .position(x: CGFloat(crouch.xRatio) * size.width, y: CGFloat(crouch.yRatio) * size.height)
             }
+        }
 
-            // Buy Button (B)
-            let buy = cfg.placement(for: .buyButton)
-            if buy.visible && hud.inBuyZone {
-                let sz = CGFloat(54.0 * buy.scale)
-                ActionRoundButtonView(
-                    sizePt: sz,
-                    opacity: buy.opacity,
-                    label: "MUA [B]",
-                    accent: TacticalPalette.csHudGreen,
-                    systemIcon: "cart.fill",
-                    onClick: { showBuyMenu = true }
-                )
-                .position(x: CGFloat(buy.xRatio) * size.width, y: CGFloat(buy.yRatio) * size.height)
-            }
+        // Use / Rescue Hostage / Pickup Dropped Gun (E)
+        let useBtn = cfg.placement(for: .useAction)
+        if useBtn.visible && hud.playerAlive && (hud.nearHostagePrompt || hud.nearPickupWeaponName != nil) {
+            let sz = CGFloat(54.0 * useBtn.scale)
+            ActionRoundButtonView(
+                sizePt: sz,
+                opacity: useBtn.opacity,
+                label: hud.nearHostagePrompt ? "CỨU [E]" : "NHẶT [E]",
+                accent: hud.nearHostagePrompt ? TacticalPalette.csHudGreen : TacticalPalette.hlAmberGold,
+                systemIcon: "hand.raised.fill",
+                onClick: { engine.triggerUseAction() }
+            )
+            .position(x: CGFloat(useBtn.xRatio) * size.width, y: CGFloat(useBtn.yRatio) * size.height)
+        }
 
-            // Weapon Switch Bar
-            let wbar = cfg.placement(for: .weaponBar)
-            if wbar.visible && hud.playerAlive {
-                let baseW: Double = hud.hasGrenade ? 196.0 : 162.0
-                WeaponBarControlView(
-                    widthPt: CGFloat(baseW * wbar.scale),
-                    heightPt: CGFloat(42.0 * wbar.scale),
-                    opacity: wbar.opacity,
-                    hud: hud,
-                    onSelectSlot: { engine.switchSlot($0) }
-                )
-                .position(x: CGFloat(wbar.xRatio) * size.width, y: CGFloat(wbar.yRatio) * size.height)
-            }
+        // Drop Active Firearm (G)
+        let dropBtn = cfg.placement(for: .dropWeapon)
+        if dropBtn.visible && hud.playerAlive && isFirearm {
+            let sz = CGFloat(50.0 * dropBtn.scale)
+            ActionRoundButtonView(
+                sizePt: sz,
+                opacity: dropBtn.opacity,
+                label: "VỨT [G]",
+                accent: TacticalPalette.terroristCrimson,
+                systemIcon: "arrow.uturn.down.circle",
+                onClick: { engine.dropActiveWeapon() }
+            )
+            .position(x: CGFloat(dropBtn.xRatio) * size.width, y: CGFloat(dropBtn.yRatio) * size.height)
+        }
 
-            // Scoreboard TAB button
-            let tab = cfg.placement(for: .scoreboard)
-            if tab.visible {
-                Button {
-                    showScoreboard.toggle()
-                } label: {
-                    Text("TAB")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(TacticalPalette.textPrimary)
-                        .frame(width: CGFloat(68.0 * tab.scale), height: CGFloat(26.0 * tab.scale))
-                        .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(TacticalPalette.textSecondary.opacity(0.5), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .opacity(tab.opacity)
-                .position(x: CGFloat(tab.xRatio) * size.width, y: CGFloat(tab.yRatio) * size.height)
+        // Buy Button (B)
+        let buy = cfg.placement(for: .buyButton)
+        if buy.visible && hud.inBuyZone {
+            let sz = CGFloat(54.0 * buy.scale)
+            ActionRoundButtonView(
+                sizePt: sz,
+                opacity: buy.opacity,
+                label: "MUA [B]",
+                accent: TacticalPalette.csHudGreen,
+                systemIcon: "cart.fill",
+                onClick: { showBuyMenu = true }
+            )
+            .position(x: CGFloat(buy.xRatio) * size.width, y: CGFloat(buy.yRatio) * size.height)
+        }
+
+        // Weapon Switch Bar
+        let wbar = cfg.placement(for: .weaponBar)
+        if wbar.visible && hud.playerAlive {
+            let baseW: Double = hud.hasGrenade ? 196.0 : 162.0
+            WeaponBarControlView(
+                widthPt: CGFloat(baseW * wbar.scale),
+                heightPt: CGFloat(42.0 * wbar.scale),
+                opacity: wbar.opacity,
+                hud: hud,
+                onSelectSlot: { engine.switchSlot($0) }
+            )
+            .position(x: CGFloat(wbar.xRatio) * size.width, y: CGFloat(wbar.yRatio) * size.height)
+        }
+
+        // Scoreboard TAB button
+        let tab = cfg.placement(for: .scoreboard)
+        if tab.visible {
+            Button {
+                showScoreboard.toggle()
+            } label: {
+                Text("TAB")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(TacticalPalette.textPrimary)
+                    .frame(width: CGFloat(68.0 * tab.scale), height: CGFloat(26.0 * tab.scale))
+                    .background(TacticalPalette.hudTranslucentBg, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(TacticalPalette.textSecondary.opacity(0.5), lineWidth: 1))
             }
+            .buttonStyle(.plain)
+            .opacity(tab.opacity)
+            .position(x: CGFloat(tab.xRatio) * size.width, y: CGFloat(tab.yRatio) * size.height)
         }
     }
 

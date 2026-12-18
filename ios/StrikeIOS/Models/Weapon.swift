@@ -147,7 +147,7 @@ enum WeaponType: Int, CaseIterable, Codable, Identifiable {
         }
     }
 
-    func isAvailableFor(team: Team, isDeathmatch: Boolean) -> Bool {
+    func isAvailableFor(team: Team, isDeathmatch: Bool) -> Bool {
         if isDeathmatch { return true }
         switch spec.teamRestriction {
         case .both: return true
@@ -169,8 +169,6 @@ enum WeaponType: Int, CaseIterable, Codable, Identifiable {
     var hasSilencer: Bool { spec.hasSilencer }
     var reloadTimeSec: Float { spec.reloadTimeSec }
 }
-
-typealias Boolean = Bool
 
 final class WeaponInstance {
     let type: WeaponType
