@@ -10,8 +10,8 @@ struct WifiLobbyView: View {
     @State private var preferredTeam: Team = .counterTerrorist
 
     init(coordinator: StrikeCoordinator) {
-        self.coordinator = coordinator
-        self.lan = coordinator.lanManager
+        _coordinator = ObservedObject(wrappedValue: coordinator)
+        _lan = ObservedObject(wrappedValue: coordinator.lanManager)
     }
 
     var body: some View {

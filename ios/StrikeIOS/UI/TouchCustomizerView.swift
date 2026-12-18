@@ -6,7 +6,7 @@ struct TouchCustomizerView: View {
     @State private var selectedControl: HudControlId = .fireRight
 
     init(coordinator: StrikeCoordinator) {
-        self.coordinator = coordinator
+        _coordinator = ObservedObject(wrappedValue: coordinator)
         _workingConfig = State(initialValue: coordinator.touchHudConfig)
     }
 
@@ -28,7 +28,7 @@ struct TouchCustomizerView: View {
                 ForEach(HudControlId.allCases) { id in
                     let placement = workingConfig.placement(for: id)
                     let isSelected = selectedControl == id
-                    let size = baseSize(for: id) * placement.scale
+                    let size = baseSize(for: id) * CGFloat(placement.scale)
 
                     controlBadge(for: id, isSelected: isSelected)
                         .frame(width: size, height: size)

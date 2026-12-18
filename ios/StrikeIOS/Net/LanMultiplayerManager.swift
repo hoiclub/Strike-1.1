@@ -14,7 +14,11 @@ final class LanMultiplayerManager: ObservableObject {
     private var clientConnection: NWConnection?
     private var clientRecvBuffer = Data()
 
-    private var udpRunning = false
+    private final class UdpLoopToken: @unchecked Sendable {
+        var cancelled = false
+    }
+
+    private var udpLoopToken: UdpLoopToken?
     private var udpBroadcastTimer: Timer?
     private var snapshotTimer: Timer?
     private var clientInputTimer: Timer?
@@ -72,19 +76,21 @@ final class LanMultiplayerManager: ObservableObject {
         bonjourBrowser = browser
 
         // 2) UDP 27016 JSON beacon listener (Android LanRoomBroadcaster)
-        udpRunning = true
+        let token = UdpLoopToken()
+        udpLoopToken = token
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            self?.runUdpDiscoveryLoop()
+            self?.runUdpDiscoveryLoop(token: token)
         }
     }
 
     func stopDiscovery() {
         bonjourBrowser?.cancel()
         bonjourBrowser = nil
-        udpRunning = false
+        udpLoopToken?.cancelled = true
+        udpLoopToken = nil
     }
 
-    private func resolveBonjourEndpoint(_ endpoint: NWEndpoint, serviceName: String) {
+    private nonisolated func resolveBonjourEndpoint(_ endpoint: NWEndpoint, serviceName: String) {
         let conn = NWConnection(to: endpoint, using: .tcp)
         conn.stateUpdateHandler = { [weak self] state in
             if case .ready = state {
@@ -116,10 +122,10 @@ final class LanMultiplayerManager: ObservableObject {
                 conn.cancel()
             }
         }
-        conn.start(queue: netQueue)
+        conn.start(queue: DispatchQueue.global(qos: .utility))
     }
 
-    private func runUdpDiscoveryLoop() {
+    private nonisolated func runUdpDiscoveryLoop(token: UdpLoopToken) {
         let sock = Darwin.socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard sock >= 0 else { return }
         defer { Darwin.close(sock) }
@@ -148,7 +154,7 @@ final class LanMultiplayerManager: ObservableObject {
         var senderAddr = sockaddr_in()
         var senderLen = socklen_t(MemoryLayout<sockaddr_in>.size)
 
-        while udpRunning {
+        while !token.cancelled {
             let n = withUnsafeMutablePointer(to: &senderAddr) {
                 $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
                     Darwin.recvfrom(sock, &buf, buf.count, 0, $0, &senderLen)
@@ -321,7 +327,7 @@ final class LanMultiplayerManager: ObservableObject {
         receiveOnHostPeer(conn)
     }
 
-    private func receiveOnHostPeer(_ conn: NWConnection) {
+    private nonisolated func receiveOnHostPeer(_ conn: NWConnection) {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
             guard let self else { return }
             if let data, !data.isEmpty {
@@ -462,7 +468,7 @@ final class LanMultiplayerManager: ObservableObject {
         receiveOnClient(conn)
     }
 
-    private func receiveOnClient(_ conn: NWConnection) {
+    private nonisolated func receiveOnClient(_ conn: NWConnection) {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
             guard let self else { return }
             if let data, !data.isEmpty {
@@ -651,12 +657,13 @@ final class LanMultiplayerManager: ObservableObject {
         defer { freeifaddrs(ifaddr) }
         for ptr in sequence(first: firstAddr, next: { $0.pointee.ifa_next }) {
             let interface = ptr.pointee
-            let addrFamily = interface.ifa_addr.pointee.sa_family
+            guard let sa = interface.ifa_addr else { continue }
+            let addrFamily = sa.pointee.sa_family
             if addrFamily == UInt8(AF_INET) {
                 let name = String(cString: interface.ifa_name)
                 if name == "en0" || name == "en1" || name == "pdp_ip0" {
                     var hostname = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-                    getnameinfo(interface.ifa_addr, socklen_t(interface.ifa_addr.pointee.sa_len), &hostname, socklen_t(hostname.count), nil, socklen_t(0), NI_NUMERICHOST)
+                    getnameinfo(sa, socklen_t(sa.pointee.sa_len), &hostname, socklen_t(hostname.count), nil, socklen_t(0), NI_NUMERICHOST)
                     let ip = String(cString: hostname)
                     if name == "en0" { return ip }
                     address = ip
