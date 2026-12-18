@@ -1,0 +1,1761 @@
+package com.example.game.render
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.opengl.GLES20
+import android.opengl.GLUtils
+import com.example.game.map.BlockTexture
+import kotlin.math.abs
+import kotlin.random.Random
+
+enum class FaceVariant {
+    TERRORIST_MODEL,
+    TERRORIST_MASKED,
+    TERRORIST_FEMALE,
+    CT_POLICE_MODEL,
+    HOSTAGE
+}
+
+enum class HairVariant {
+    SILKY_RAVEN,
+    CHESTNUT_SILK,
+    CRIMSON_OMBRE
+}
+
+enum class BodyVariant {
+    SKIN_WARM,
+    COSPLAY_CLOTH,
+    TACTICAL_WEAVE,
+    MATTE_LEATHER,
+    URBAN_CAMO_GREY
+}
+
+enum class WeaponTexVariant {
+    GUNMETAL,
+    BRUSHED_STEEL,
+    WALNUT_WOOD,
+    POLYMER_MATTE,
+    BRASS_AMMO
+}
+
+object TextureAtlasBuilder {
+
+    fun buildAllTextures(): Map<BlockTexture, Int> {
+        val map = HashMap<BlockTexture, Int>()
+        BlockTexture.entries.forEach { tex ->
+            val bmp = generateBitmap(tex)
+            map[tex] = uploadTexture(bmp, repeat = true, smooth = false)
+            bmp.recycle()
+        }
+        return map
+    }
+
+    fun buildFaceTextures(): Map<FaceVariant, Int> {
+        val map = HashMap<FaceVariant, Int>()
+        FaceVariant.entries.forEach { variant ->
+            val bmp = generateModelFaceBitmap(variant)
+            map[variant] = uploadTexture(bmp, repeat = false, smooth = true)
+            bmp.recycle()
+        }
+        return map
+    }
+
+    fun buildHairTextures(): Map<HairVariant, Int> {
+        val map = HashMap<HairVariant, Int>()
+        HairVariant.entries.forEach { variant ->
+            val bmp = generateHairBitmap(variant)
+            map[variant] = uploadTexture(bmp, repeat = true, smooth = true)
+            bmp.recycle()
+        }
+        return map
+    }
+
+    fun buildBodyTextures(): Map<BodyVariant, Int> {
+        val map = HashMap<BodyVariant, Int>()
+        BodyVariant.entries.forEach { variant ->
+            val bmp = generateBodyBitmap(variant)
+            map[variant] = uploadTexture(bmp, repeat = true, smooth = true)
+            bmp.recycle()
+        }
+        return map
+    }
+
+    fun buildWeaponTextures(): Map<WeaponTexVariant, Int> {
+        val map = HashMap<WeaponTexVariant, Int>()
+        WeaponTexVariant.entries.forEach { variant ->
+            val bmp = generateWeaponBitmap(variant)
+            map[variant] = uploadTexture(bmp, repeat = true, smooth = true)
+            bmp.recycle()
+        }
+        return map
+    }
+
+    fun buildItalyObjTextures(): Map<Int, Int> {
+        val codes = intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+        val map = HashMap<Int, Int>(codes.size)
+        for (code in codes) {
+            val bmp = generateItalyCs16Bitmap(code)
+            val isFramedArt = code >= 12
+            map[code] = uploadTexture(bmp, repeat = !isFramedArt, smooth = isFramedArt)
+            bmp.recycle()
+        }
+        return map
+    }
+
+    fun buildWhiteTexture(): Int {
+        val bmp = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(Color.WHITE)
+        val id = uploadTexture(bmp, repeat = false, smooth = false)
+        bmp.recycle()
+        return id
+    }
+
+    private fun uploadTexture(bmp: Bitmap, repeat: Boolean, smooth: Boolean): Int {
+        val ids = IntArray(1)
+        GLES20.glGenTextures(1, ids, 0)
+        val id = ids[0]
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, id)
+        val wrap = if (repeat) GLES20.GL_REPEAT else GLES20.GL_CLAMP_TO_EDGE
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, wrap)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, wrap)
+        GLES20.glTexParameteri(
+            GLES20.GL_TEXTURE_2D,
+            GLES20.GL_TEXTURE_MIN_FILTER,
+            if (smooth) GLES20.GL_LINEAR_MIPMAP_LINEAR else GLES20.GL_LINEAR_MIPMAP_LINEAR
+        )
+        GLES20.glTexParameteri(
+            GLES20.GL_TEXTURE_2D,
+            GLES20.GL_TEXTURE_MAG_FILTER,
+            if (smooth) GLES20.GL_LINEAR else GLES20.GL_NEAREST
+        )
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bmp, 0)
+        GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D)
+        return id
+    }
+
+    private fun generateModelFaceBitmap(variant: FaceVariant): Bitmap {
+        val w = 256
+        val h = 256
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        val isMaskedBalaclava = (variant == FaceVariant.CT_POLICE_MODEL || variant == FaceVariant.TERRORIST_MASKED)
+
+        val baseSkin = when (variant) {
+            FaceVariant.TERRORIST_MODEL -> Color.rgb(218, 174, 144)
+            FaceVariant.TERRORIST_MASKED -> Color.rgb(216, 172, 142)
+            FaceVariant.TERRORIST_FEMALE -> Color.rgb(248, 214, 198)
+            FaceVariant.CT_POLICE_MODEL -> Color.rgb(226, 184, 156)
+            FaceVariant.HOSTAGE -> Color.rgb(234, 196, 170)
+        }
+        val warmShadow = when (variant) {
+            FaceVariant.TERRORIST_MODEL -> Color.rgb(174, 128, 102)
+            FaceVariant.TERRORIST_MASKED -> Color.rgb(170, 124, 98)
+            FaceVariant.TERRORIST_FEMALE -> Color.rgb(224, 176, 158)
+            FaceVariant.CT_POLICE_MODEL -> Color.rgb(180, 134, 108)
+            FaceVariant.HOSTAGE -> Color.rgb(192, 148, 124)
+        }
+
+        if (isMaskedBalaclava) {
+            // CS 1.6 Tactical Knit Ski-Mask Balaclava covering head/jaw with realistic eye-window opening
+            val maskDark = if (variant == FaceVariant.CT_POLICE_MODEL) Color.rgb(22, 25, 30) else Color.rgb(26, 26, 30)
+            val maskMid = if (variant == FaceVariant.CT_POLICE_MODEL) Color.rgb(38, 42, 50) else Color.rgb(42, 42, 48)
+            canvas.drawColor(maskDark)
+            paint.shader = RadialGradient(
+                128f, 124f, 96f,
+                intArrayOf(maskMid, maskDark),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawOval(RectF(44f, 40f, 212f, 240f), paint)
+            paint.shader = null
+
+            // Subtle ribbed knit texture lines across the balaclava
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.2f
+            for (y in 44 until 236 step 5) {
+                paint.color = if ((y / 5) % 2 == 0) Color.argb(38, 0, 0, 0) else Color.argb(22, 255, 255, 255)
+                canvas.drawLine(46f, y.toFloat(), 210f, y.toFloat(), paint)
+            }
+            paint.style = Paint.Style.FILL
+
+            // Exposed eye-window skin cutout (u ~ 0.35..0.65, v ~ 0.42..0.54)
+            paint.color = Color.rgb(16, 16, 20)
+            canvas.drawRoundRect(RectF(86f, 104f, 170f, 141f), 14f, 14f, paint)
+            paint.shader = RadialGradient(
+                128f, 122f, 44f,
+                intArrayOf(baseSkin, warmShadow),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(RectF(89f, 107f, 167f, 138f), 11f, 11f, paint)
+            paint.shader = null
+
+            // Nose bridge shadow inside eye cutout
+            paint.color = Color.argb(64, 120, 74, 52)
+            canvas.drawRect(124f, 118f, 132f, 137f, paint)
+        } else if (variant == FaceVariant.TERRORIST_FEMALE) {
+            canvas.drawColor(warmShadow)
+            paint.shader = RadialGradient(
+                128f, 128f, 92f,
+                intArrayOf(Color.rgb(255, 228, 216), baseSkin, warmShadow),
+                floatArrayOf(0f, 0.58f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawOval(RectF(56f, 52f, 200f, 234f), paint)
+            paint.shader = null
+            // Soft rosy cheek blush
+            paint.shader = RadialGradient(92f, 148f, 22f, Color.argb(62, 228, 120, 126), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+            canvas.drawCircle(92f, 148f, 22f, paint)
+            paint.shader = RadialGradient(164f, 148f, 22f, Color.argb(62, 228, 120, 126), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+            canvas.drawCircle(164f, 148f, 22f, paint)
+            paint.shader = null
+            // Delicate nose bridge highlight
+            paint.color = Color.argb(80, 255, 242, 232)
+            canvas.drawRoundRect(RectF(125.5f, 118f, 130.5f, 148f), 2f, 2f, paint)
+            paint.color = Color.argb(38, 150, 96, 82)
+            canvas.drawOval(RectF(122f, 146f, 134f, 154f), paint)
+        } else {
+            canvas.drawColor(warmShadow)
+
+            // Masculine facial lighting gradient
+            paint.shader = RadialGradient(
+                128f, 130f, 90f,
+                intArrayOf(Color.rgb(236, 198, 172), baseSkin, warmShadow),
+                floatArrayOf(0f, 0.56f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawOval(RectF(56f, 52f, 200f, 234f), paint)
+            paint.shader = null
+
+            // Strong square male jaw & cheekbone shading
+            paint.color = Color.argb(56, 124, 76, 56)
+            canvas.drawRect(78f, 186f, 178f, 232f, paint)
+            paint.color = Color.argb(40, 120, 72, 54)
+            canvas.drawOval(RectF(62f, 108f, 84f, 172f), paint)
+            canvas.drawOval(RectF(172f, 108f, 194f, 172f), paint)
+
+            // Subtle forehead brow ridge highlight
+            paint.color = Color.argb(40, 255, 236, 218)
+            canvas.drawRoundRect(RectF(94f, 98f, 162f, 110f), 4f, 4f, paint)
+
+            // Nose bridge, stronger masculine tip & nostrils
+            paint.color = Color.argb(72, 255, 236, 220)
+            canvas.drawRoundRect(RectF(124.5f, 116f, 131.5f, 150f), 2.5f, 2.5f, paint)
+            paint.color = Color.argb(54, 136, 82, 62)
+            canvas.drawOval(RectF(119.5f, 148f, 136.5f, 157f), paint)
+            paint.color = Color.argb(145, 92, 52, 42)
+            canvas.drawCircle(123f, 153f, 1.8f, paint)
+            canvas.drawCircle(133f, 153f, 1.8f, paint)
+        }
+
+        // Stern CS 1.6 Male Eyes (centered at x = 112 and 144, y = 123)
+        val eyeCenters = floatArrayOf(112f, 144f)
+        for ((idx, ex) in eyeCenters.withIndex()) {
+            val isLeft = idx == 0
+
+            // Deep brow shadow
+            paint.shader = RadialGradient(
+                ex, 120f, 11f,
+                Color.argb(58, 110, 66, 52),
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(ex, 120f, 11f, paint)
+            paint.shader = null
+
+            // Sclera (narrower intense tactical squint)
+            paint.style = Paint.Style.FILL
+            paint.color = Color.rgb(236, 234, 232)
+            val scleraPath = Path().apply {
+                moveTo(ex - 7.4f, 123.0f)
+                quadTo(ex, 119.4f, ex + 7.4f, 123.0f)
+                quadTo(ex, 125.8f, ex - 7.4f, 123.0f)
+                close()
+            }
+            canvas.drawPath(scleraPath, paint)
+
+            // Iris
+            val irisColor = when (variant) {
+                FaceVariant.TERRORIST_MODEL, FaceVariant.TERRORIST_MASKED -> Color.rgb(54, 42, 32)
+                FaceVariant.TERRORIST_FEMALE -> Color.rgb(56, 98, 124)
+                FaceVariant.CT_POLICE_MODEL -> Color.rgb(46, 64, 82)
+                FaceVariant.HOSTAGE -> Color.rgb(66, 54, 42)
+            }
+            paint.color = irisColor
+            canvas.drawCircle(ex, 122.8f, 3.0f, paint)
+
+            // Pupil
+            paint.color = Color.rgb(16, 14, 14)
+            canvas.drawCircle(ex, 122.8f, 1.5f, paint)
+
+            // Subtle upper eyelid line
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.6f
+            paint.color = Color.rgb(34, 24, 20)
+            val lid = Path().apply {
+                moveTo(ex - 7.5f, 122.8f)
+                quadTo(ex, 119.0f, ex + 7.5f, 122.8f)
+            }
+            canvas.drawPath(lid, paint)
+
+            // Thick straight masculine eyebrows
+            paint.strokeWidth = 3.2f
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.color = Color.rgb(38, 26, 20)
+            val brow = Path().apply {
+                if (isLeft) {
+                    moveTo(ex - 8.5f, 113.8f)
+                    lineTo(ex + 6.5f, 114.8f)
+                } else {
+                    moveTo(ex - 6.5f, 114.8f)
+                    lineTo(ex + 8.5f, 113.8f)
+                }
+            }
+            canvas.drawPath(brow, paint)
+            paint.style = Paint.Style.FILL
+        }
+
+        if (!isMaskedBalaclava) {
+            if (variant == FaceVariant.TERRORIST_FEMALE) {
+                // Soft rosy feminine lips
+                paint.color = Color.rgb(206, 98, 108)
+                val lipPath = Path().apply {
+                    moveTo(116f, 173f)
+                    quadTo(128f, 169f, 140f, 173f)
+                    quadTo(128f, 181f, 116f, 173f)
+                    close()
+                }
+                canvas.drawPath(lipPath, paint)
+                paint.color = Color.argb(90, 255, 224, 228)
+                canvas.drawOval(RectF(122f, 174f, 134f, 177f), paint)
+            } else {
+                // Subtle 5-o'clock beard/stubble + classic CS 1.6 Elite goatee for Male Terrorists
+                if (variant == FaceVariant.TERRORIST_MODEL) {
+                    paint.color = Color.argb(66, 48, 36, 30)
+                    canvas.drawOval(RectF(86f, 166f, 170f, 226f), paint)
+                    paint.color = Color.argb(148, 32, 24, 20)
+                    canvas.drawRoundRect(RectF(114f, 164f, 142f, 170f), 3f, 3f, paint)
+                    canvas.drawOval(RectF(116f, 180f, 140f, 210f), paint)
+                }
+                // Neutral natural male mouth (no lipstick)
+                paint.color = Color.rgb(154, 106, 94)
+                canvas.drawRoundRect(RectF(115f, 172f, 141f, 177.5f), 3f, 3f, paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 1.4f
+                paint.color = Color.rgb(92, 54, 46)
+                canvas.drawLine(115f, 174.5f, 141f, 174.5f, paint)
+                paint.style = Paint.Style.FILL
+            }
+        }
+
+        return bmp
+    }
+
+    private fun generateHairBitmap(variant: HairVariant): Bitmap {
+        val w = 256
+        val h = 256
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rnd = Random(variant.ordinal * 4099 + 77)
+
+        val rootColor = when (variant) {
+            HairVariant.SILKY_RAVEN -> Color.rgb(18, 16, 22)
+            HairVariant.CHESTNUT_SILK -> Color.rgb(42, 24, 18)
+            HairVariant.CRIMSON_OMBRE -> Color.rgb(34, 14, 22)
+        }
+        val midColor = when (variant) {
+            HairVariant.SILKY_RAVEN -> Color.rgb(36, 32, 42)
+            HairVariant.CHESTNUT_SILK -> Color.rgb(88, 52, 34)
+            HairVariant.CRIMSON_OMBRE -> Color.rgb(112, 26, 46)
+        }
+        val tipColor = when (variant) {
+            HairVariant.SILKY_RAVEN -> Color.rgb(26, 24, 34)
+            HairVariant.CHESTNUT_SILK -> Color.rgb(118, 72, 46)
+            HairVariant.CRIMSON_OMBRE -> Color.rgb(174, 42, 72)
+        }
+        val highlightColor = when (variant) {
+            HairVariant.SILKY_RAVEN -> Color.rgb(122, 128, 152)
+            HairVariant.CHESTNUT_SILK -> Color.rgb(198, 144, 96)
+            HairVariant.CRIMSON_OMBRE -> Color.rgb(245, 132, 164)
+        }
+
+        // Base silky vertical root-to-tip gradient
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, h.toFloat(),
+            intArrayOf(rootColor, midColor, tipColor),
+            floatArrayOf(0f, 0.45f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        paint.shader = null
+
+        // Draw 380 fine combed Bezier hair strands wrapping seamlessly across X
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        for (i in 0 until 380) {
+            val baseX = rnd.nextFloat() * w
+            val sway1 = (rnd.nextFloat() * 2f - 1f) * 5.5f
+            val sway2 = (rnd.nextFloat() * 2f - 1f) * 6.5f
+            val isDarkStrand = rnd.nextFloat() < 0.45f
+            val isBrightStrand = !isDarkStrand && rnd.nextFloat() < 0.35f
+
+            paint.strokeWidth = 0.7f + rnd.nextFloat() * 1.6f
+            paint.color = when {
+                isDarkStrand -> Color.argb(120 + rnd.nextInt(80), Color.red(rootColor), Color.green(rootColor), Color.blue(rootColor))
+                isBrightStrand -> Color.argb(65 + rnd.nextInt(70), Color.red(highlightColor), Color.green(highlightColor), Color.blue(highlightColor))
+                else -> Color.argb(95 + rnd.nextInt(80), Color.red(tipColor), Color.green(tipColor), Color.blue(tipColor))
+            }
+
+            for (dxWrap in floatArrayOf(0f, -w.toFloat(), w.toFloat())) {
+                val sx = baseX + dxWrap
+                if (sx < -16f || sx > w + 16f) continue
+                val p = Path().apply {
+                    moveTo(sx, -4f)
+                    cubicTo(
+                        sx + sway1, h * 0.33f,
+                        sx + sway2, h * 0.68f,
+                        sx + (sway1 * 0.4f), h + 4f
+                    )
+                }
+                canvas.drawPath(p, paint)
+            }
+        }
+
+        // Anisotropic silk sheen band across upper-mid hair (characteristic realistic hair gloss)
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(
+            0f, 58f, 0f, 132f,
+            intArrayOf(
+                Color.TRANSPARENT,
+                Color.argb(82, Color.red(highlightColor), Color.green(highlightColor), Color.blue(highlightColor)),
+                Color.argb(128, 255, 245, 248),
+                Color.argb(72, Color.red(highlightColor), Color.green(highlightColor), Color.blue(highlightColor)),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.28f, 0.50f, 0.72f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 58f, w.toFloat(), 132f, paint)
+        paint.shader = null
+
+        // Fine dark strands breaking up the sheen band so it reads as individual silky fibers
+        paint.style = Paint.Style.STROKE
+        for (i in 0 until 140) {
+            val sx = rnd.nextFloat() * w
+            val sway = (rnd.nextFloat() * 2f - 1f) * 3.5f
+            paint.strokeWidth = 0.8f + rnd.nextFloat() * 1.1f
+            paint.color = Color.argb(115, Color.red(rootColor), Color.green(rootColor), Color.blue(rootColor))
+            val p = Path().apply {
+                moveTo(sx, 54f)
+                quadTo(sx + sway, 95f, sx, 138f)
+            }
+            canvas.drawPath(p, paint)
+        }
+
+        // Subtle root depth shadow at top & delicate strand darkening at tips
+        paint.style = Paint.Style.FILL
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, 44f,
+            Color.argb(145, 8, 6, 10),
+            Color.TRANSPARENT,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w.toFloat(), 44f, paint)
+        paint.shader = null
+
+        return bmp
+    }
+
+    private fun generateBodyBitmap(variant: BodyVariant): Bitmap {
+        val w = 256
+        val h = 256
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rnd = Random(variant.ordinal * 3191 + 19)
+
+        when (variant) {
+            BodyVariant.SKIN_WARM -> {
+                // Natural matte-velvet human skin shading with subtle micro-tone (no vinyl/doll gloss)
+                paint.shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    intArrayOf(
+                        Color.rgb(242, 224, 216),
+                        Color.rgb(252, 242, 238),
+                        Color.rgb(248, 232, 226),
+                        Color.rgb(236, 216, 208)
+                    ),
+                    floatArrayOf(0f, 0.30f, 0.72f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+                for (i in 0 until 220) {
+                    val px = rnd.nextFloat() * w
+                    val py = rnd.nextFloat() * h
+                    paint.color = if (i % 2 == 0) Color.argb(10, 214, 152, 138) else Color.argb(8, 255, 246, 242)
+                    canvas.drawCircle(px, py, 1.5f + rnd.nextFloat() * 2.5f, paint)
+                }
+            }
+            BodyVariant.COSPLAY_CLOTH -> {
+                // Crisp neutral tailored matte-cotton fabric weave (keeps white medic dress clean neutral white)
+                paint.shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    intArrayOf(
+                        Color.rgb(242, 244, 246),
+                        Color.rgb(255, 255, 255),
+                        Color.rgb(238, 240, 244),
+                        Color.rgb(222, 226, 232)
+                    ),
+                    floatArrayOf(0f, 0.28f, 0.72f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 1.4f
+                for (x in 0 until w step 10) {
+                    val alpha = if ((x / 10) % 2 == 0) 14 else 7
+                    paint.color = Color.argb(alpha, 160, 170, 184)
+                    canvas.drawLine(x.toFloat(), 0f, x.toFloat(), h.toFloat(), paint)
+                }
+                paint.style = Paint.Style.FILL
+            }
+            BodyVariant.TACTICAL_WEAVE -> {
+                canvas.drawColor(Color.rgb(236, 238, 242))
+                for (y in 0 until h step 6) {
+                    paint.color = if ((y / 6) % 2 == 0) Color.argb(22, 40, 48, 60) else Color.argb(12, 255, 255, 255)
+                    canvas.drawRect(0f, y.toFloat(), w.toFloat(), (y + 3).toFloat(), paint)
+                }
+                for (x in 0 until w step 6) {
+                    paint.color = Color.argb(14, 30, 36, 48)
+                    canvas.drawRect(x.toFloat(), 0f, (x + 1.5f), h.toFloat(), paint)
+                }
+                paint.shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    Color.argb(46, 255, 255, 255),
+                    Color.argb(52, 24, 28, 36),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+            }
+            BodyVariant.MATTE_LEATHER -> {
+                paint.shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    intArrayOf(Color.rgb(220, 220, 228), Color.rgb(254, 254, 255), Color.rgb(198, 198, 208)),
+                    floatArrayOf(0f, 0.34f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+                for (i in 0 until 120) {
+                    val gx = rnd.nextFloat() * w
+                    val gy = rnd.nextFloat() * h
+                    paint.color = Color.argb(16, 30, 30, 38)
+                    canvas.drawCircle(gx, gy, 1.8f + rnd.nextFloat() * 1.8f, paint)
+                }
+            }
+            BodyVariant.URBAN_CAMO_GREY -> {
+                // Classic CS 1.1 Arctic/Urban grey-white-charcoal camouflage jacket pattern
+                canvas.drawColor(Color.rgb(226, 230, 234))
+                val camoColors = intArrayOf(
+                    Color.rgb(156, 162, 170),
+                    Color.rgb(92, 98, 108),
+                    Color.rgb(242, 245, 248),
+                    Color.rgb(62, 68, 76),
+                    Color.rgb(184, 190, 198)
+                )
+                for (i in 0 until 44) {
+                    paint.color = camoColors[i % camoColors.size]
+                    val cx = rnd.nextFloat() * w
+                    val cy = rnd.nextFloat() * h
+                    val rx = 18f + rnd.nextFloat() * 32f
+                    val ry = 10f + rnd.nextFloat() * 20f
+                    for (dxWrap in floatArrayOf(0f, -w.toFloat(), w.toFloat())) {
+                        for (dyWrap in floatArrayOf(0f, -h.toFloat(), h.toFloat())) {
+                            val px = cx + dxWrap
+                            val py = cy + dyWrap
+                            if (px < -rx || px > w + rx || py < -ry || py > h + ry) continue
+                            canvas.save()
+                            canvas.rotate((rnd.nextFloat() - 0.5f) * 45f, px, py)
+                            canvas.drawRoundRect(RectF(px - rx, py - ry, px + rx, py + ry), 8f, 8f, paint)
+                            canvas.restore()
+                        }
+                    }
+                }
+                // Subtle GoldSrc pixelated cloth shading
+                paint.shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    Color.argb(24, 255, 255, 255),
+                    Color.argb(46, 20, 24, 30),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+            }
+        }
+        return bmp
+    }
+
+    private fun generateWeaponBitmap(variant: WeaponTexVariant): Bitmap {
+        val w = 256
+        val h = 256
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rnd = Random(variant.ordinal * 4817 + 73)
+
+        when (variant) {
+            WeaponTexVariant.GUNMETAL -> {
+                // Machined blued/parkerized steel: subtle anisotropic brush lines + satin oil gradient
+                paint.shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    intArrayOf(
+                        Color.rgb(218, 222, 230),
+                        Color.rgb(248, 250, 255),
+                        Color.rgb(210, 215, 224),
+                        Color.rgb(235, 238, 245)
+                    ),
+                    floatArrayOf(0f, 0.28f, 0.68f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+
+                paint.style = Paint.Style.STROKE
+                for (i in 0 until 260) {
+                    val y = rnd.nextFloat() * h
+                    paint.strokeWidth = 0.7f + rnd.nextFloat() * 1.1f
+                    paint.color = if (i % 3 == 0) Color.argb(30, 255, 255, 255) else Color.argb(34, 65, 72, 84)
+                    canvas.drawLine(0f, y, w.toFloat(), y + (rnd.nextFloat() - 0.5f) * 2.5f, paint)
+                }
+                // Crisp machined edge bevel highlights at borders
+                paint.strokeWidth = 2.5f
+                paint.color = Color.argb(56, 255, 255, 255)
+                canvas.drawLine(0f, 2f, w.toFloat(), 2f, paint)
+                canvas.drawLine(0f, h - 2f, w.toFloat(), h - 2f, paint)
+                paint.style = Paint.Style.FILL
+            }
+            WeaponTexVariant.BRUSHED_STEEL -> {
+                // Bright satin stainless steel & combat knife grind grain
+                paint.shader = LinearGradient(
+                    0f, 0f, w.toFloat(), h.toFloat(),
+                    intArrayOf(
+                        Color.rgb(214, 220, 228),
+                        Color.rgb(255, 255, 255),
+                        Color.rgb(198, 206, 216),
+                        Color.rgb(246, 250, 255),
+                        Color.rgb(218, 224, 232)
+                    ),
+                    floatArrayOf(0f, 0.24f, 0.52f, 0.78f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+
+                paint.style = Paint.Style.STROKE
+                for (i in 0 until 320) {
+                    val y = rnd.nextFloat() * h
+                    paint.strokeWidth = 0.6f + rnd.nextFloat() * 0.9f
+                    paint.color = if (i % 2 == 0) Color.argb(38, 255, 255, 255) else Color.argb(30, 90, 102, 118)
+                    canvas.drawLine(0f, y, w.toFloat(), y, paint)
+                }
+                // Diagonal blade grind gleam
+                paint.style = Paint.Style.FILL
+                paint.shader = LinearGradient(
+                    0f, 0f, w.toFloat(), 0f,
+                    intArrayOf(Color.TRANSPARENT, Color.argb(60, 255, 255, 255), Color.TRANSPARENT),
+                    floatArrayOf(0.25f, 0.5f, 0.75f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+            }
+            WeaponTexVariant.WALNUT_WOOD -> {
+                // Oiled walnut wood stock & handguard grain (keeps tint bright for uColor multiplication)
+                paint.shader = LinearGradient(
+                    0f, 0f, 0f, h.toFloat(),
+                    intArrayOf(
+                        Color.rgb(244, 226, 206),
+                        Color.rgb(228, 198, 172),
+                        Color.rgb(248, 230, 210),
+                        Color.rgb(214, 184, 156)
+                    ),
+                    floatArrayOf(0f, 0.35f, 0.68f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+
+                paint.style = Paint.Style.STROKE
+                for (i in 0 until 130) {
+                    val baseY = rnd.nextFloat() * h
+                    val amp = 3f + rnd.nextFloat() * 8f
+                    paint.strokeWidth = 0.9f + rnd.nextFloat() * 2.2f
+                    paint.color = if (i % 4 == 0) Color.argb(62, 112, 62, 28) else Color.argb(38, 148, 86, 42)
+                    val p = Path().apply {
+                        moveTo(0f, baseY)
+                        cubicTo(w * 0.33f, baseY + amp, w * 0.66f, baseY - amp, w.toFloat(), baseY)
+                    }
+                    canvas.drawPath(p, paint)
+                }
+                paint.style = Paint.Style.FILL
+            }
+            WeaponTexVariant.POLYMER_MATTE -> {
+                // Fine tactical stippled grip / matte fiberglass stock texture
+                canvas.drawColor(Color.rgb(232, 235, 240))
+                for (y in 0 until h step 4) {
+                    for (x in 0 until w step 4) {
+                        val shade = if (((x / 4) + (y / 4)) % 2 == 0) 244 else 210
+                        paint.color = Color.rgb(shade, shade + 2, shade + 4)
+                        canvas.drawRect(x.toFloat(), y.toFloat(), (x + 3).toFloat(), (y + 3).toFloat(), paint)
+                    }
+                }
+                for (i in 0 until 320) {
+                    val px = rnd.nextFloat() * w
+                    val py = rnd.nextFloat() * h
+                    paint.color = Color.argb(26, 20, 24, 30)
+                    canvas.drawCircle(px, py, 1.0f + rnd.nextFloat() * 1.4f, paint)
+                }
+            }
+            WeaponTexVariant.BRASS_AMMO -> {
+                // Warm satin metallic brass for cartridges & belt links
+                paint.shader = LinearGradient(
+                    0f, 0f, w.toFloat(), 0f,
+                    intArrayOf(
+                        Color.rgb(218, 198, 142),
+                        Color.rgb(255, 246, 205),
+                        Color.rgb(238, 214, 150),
+                        Color.rgb(206, 180, 122)
+                    ),
+                    floatArrayOf(0f, 0.35f, 0.65f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                paint.shader = null
+            }
+        }
+        return bmp
+    }
+
+    private fun generateBitmap(tex: BlockTexture): Bitmap {
+        val size = 64
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val rnd = Random(tex.ordinal * 917 + 13)
+
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val n = rnd.nextInt(-10, 11)
+                val color = when (tex) {
+                    BlockTexture.COBBLESTONE -> {
+                        val row = y / 8
+                        val shift = if (row % 2 == 0) 0 else 5
+                        val bx = (x + shift) % 10
+                        val by = y % 8
+                        val mortar = (bx == 0 || by == 0)
+                        val stoneTone = (((x + shift) / 10 + row * 7) % 4) * 9
+                        if (mortar) rgb(62 + n, 58 + n, 55 + n)
+                        else rgb(118 + stoneTone + n, 112 + stoneTone + n, 106 + stoneTone + n)
+                    }
+                    BlockTexture.ITALY_STUCCO -> {
+                        val grit = rnd.nextInt(-6, 7)
+                        val bottomWeather = if (y > 54) -12 else 0
+                        rgb(224 + grit + bottomWeather, 204 + grit + bottomWeather, 166 + grit + bottomWeather)
+                    }
+                    BlockTexture.TERRACOTTA -> {
+                        val ridge = (x % 8)
+                        val shade = if (ridge < 2) -24 else if (ridge > 6) 14 else 0
+                        val row = if (y % 16 == 0) -28 else 0
+                        rgb(186 + shade + row + n / 2, 82 + shade / 2 + row + n / 2, 52 + row + n / 2)
+                    }
+                    BlockTexture.WOOD_CRATE -> {
+                        val border = x < 5 || x >= size - 5 || y < 5 || y >= size - 5
+                        val diag = abs(x - y) <= 3 && x in 6..(size - 7)
+                        val plank = (y % 16 == 0)
+                        val grain = ((x * 3 + y) % 9 == 0)
+                        when {
+                            border || diag -> rgb(146 + n, 104 + n, 62 + n)
+                            plank -> rgb(96 + n, 68 + n, 38 + n)
+                            grain -> rgb(162 + n, 120 + n, 72 + n)
+                            else -> rgb(178 + n, 134 + n, 82 + n)
+                        }
+                    }
+                    BlockTexture.STONE_ARCH -> {
+                        val row = y / 16
+                        val shift = if (row % 2 == 0) 0 else 16
+                        val bx = (x + shift) % 32
+                        val by = y % 16
+                        if (bx <= 1 || by <= 1) rgb(122 + n, 114 + n, 100 + n)
+                        else rgb(176 + n, 166 + n, 146 + n)
+                    }
+                    BlockTexture.WATER -> {
+                        val wave = if (((x + y * 2) % 16) < 4) 24 else 0
+                        rgb(38 + wave, 128 + wave, 186 + wave)
+                    }
+                    BlockTexture.AWNING_RED -> {
+                        if ((x / 8) % 2 == 0) rgb(198 + n, 44 + n, 44 + n)
+                        else rgb(242 + n / 2, 236 + n / 2, 224 + n / 2)
+                    }
+                    BlockTexture.AWNING_GREEN -> {
+                        if ((x / 8) % 2 == 0) rgb(42 + n, 142 + n, 68 + n)
+                        else rgb(242 + n / 2, 236 + n / 2, 224 + n / 2)
+                    }
+                    BlockTexture.CONCRETE_FLOOR -> {
+                        val seam = (x % 32 == 0 || y % 32 == 0)
+                        if (seam) rgb(64, 68, 72)
+                        else rgb(108 + n, 112 + n, 116 + n)
+                    }
+                    BlockTexture.BUNKER_WALL -> {
+                        val panel = (x % 32 == 0 || y % 32 == 0)
+                        val rivet = (x % 32 == 4 || x % 32 == 28) && (y % 32 == 4 || y % 32 == 28)
+                        when {
+                            rivet -> rgb(54, 58, 64)
+                            panel -> rgb(70, 76, 82)
+                            else -> rgb(96 + n / 2, 102 + n / 2, 108 + n / 2)
+                        }
+                    }
+                    BlockTexture.HAZARD_STRIPE -> {
+                        val stripe = ((x + y) / 10) % 2 == 0
+                        if (stripe) rgb(235 + n / 2, 180 + n / 2, 16)
+                        else rgb(28 + n / 2, 30 + n / 2, 34 + n / 2)
+                    }
+                    BlockTexture.METAL_GRATE -> {
+                        val hole = (x % 8 in 2..5) && (y % 8 in 2..5)
+                        if (hole) rgb(42 + n / 2, 48 + n / 2, 54 + n / 2)
+                        else rgb(118 + n / 2, 126 + n / 2, 134 + n / 2)
+                    }
+                    BlockTexture.WOOD_FLOOR -> {
+                        val plank = (y % 12 == 0)
+                        val endJoint = (x + (y / 12) * 23) % 48 == 0
+                        if (plank || endJoint) rgb(78 + n, 52 + n, 32 + n)
+                        else rgb(138 + n, 96 + n, 58 + n)
+                    }
+                    BlockTexture.RESCUE_PAD -> {
+                        val border = x < 4 || x >= size - 4 || y < 4 || y >= size - 4
+                        val cross = (abs(x - size / 2) < 6 && y in 16..48) || (abs(y - size / 2) < 6 && x in 16..48)
+                        when {
+                            border -> rgb(245, 185, 20)
+                            cross -> rgb(80, 235, 120)
+                            else -> rgb(32, 92, 54)
+                        }
+                    }
+                    BlockTexture.SANDSTONE -> {
+                        val blockRow = y / 16
+                        val shift = if (blockRow % 2 == 0) 0 else 16
+                        val bx = (x + shift) % 32
+                        val by = y % 16
+                        val seam = (bx == 0 || by == 0)
+                        val weather = if (y > 52) -14 else 0
+                        if (seam) rgb(164 + n, 134 + n, 92 + n)
+                        else rgb(216 + weather + n, 184 + weather + n, 132 + weather + n)
+                    }
+                    BlockTexture.SAND_FLOOR -> {
+                        val ripple = if (((x + y * 2) % 14) < 3) 8 else 0
+                        rgb(220 + ripple + n, 194 + ripple + n, 142 + ripple + n)
+                    }
+                    BlockTexture.DESERT_DOOR -> {
+                        val frame = x < 4 || x >= size - 4 || y < 4 || y >= size - 4
+                        val panel = (x in 10..26 || x in 38..54) && (y in 10..54)
+                        val plank = (x % 8 == 0)
+                        when {
+                            frame -> rgb(66 + n, 44 + n, 26 + n)
+                            plank -> rgb(86 + n, 58 + n, 34 + n)
+                            panel -> rgb(124 + n, 86 + n, 50 + n)
+                            else -> rgb(104 + n, 70 + n, 40 + n)
+                        }
+                    }
+                    BlockTexture.BRICK_WAREHOUSE -> {
+                        val row = y / 8
+                        val shift = if (row % 2 == 0) 0 else 8
+                        val bx = (x + shift) % 16
+                        val by = y % 8
+                        val mortar = (bx == 0 || by == 0)
+                        val tint = (((x + shift) / 16 + row * 5) % 3) * 8
+                        if (mortar) rgb(88 + n / 2, 84 + n / 2, 80 + n / 2)
+                        else rgb(148 + tint + n, 74 + tint / 2 + n, 58 + n)
+                    }
+                    BlockTexture.ROLLUP_DOOR -> {
+                        val rib = (y % 6 < 2)
+                        val frame = (x < 3 || x >= size - 3)
+                        when {
+                            frame -> rgb(54, 60, 68)
+                            rib -> rgb(74 + n / 2, 84 + n / 2, 96 + n / 2)
+                            else -> rgb(108 + n / 2, 118 + n / 2, 130 + n / 2)
+                        }
+                    }
+                    BlockTexture.ICE_FLOOR -> {
+                        val tile = (x % 32 == 0 || y % 32 == 0)
+                        val glint = if (((x * 3 + y * 5) % 29) < 3) 18 else 0
+                        if (tile) rgb(146, 198, 224)
+                        else rgb(206 + glint + n / 2, 234 + glint + n / 2, 248)
+                    }
+                    BlockTexture.ICE_BLOCK -> {
+                        val border = x < 3 || x >= size - 3 || y < 3 || y >= size - 3
+                        val diag = abs((x - y + 64) % 32 - 16) <= 1
+                        when {
+                            border -> rgb(198, 236, 252)
+                            diag -> rgb(172 + n / 2, 222 + n / 2, 246)
+                            else -> rgb(124 + n / 2, 196 + n / 2, 232)
+                        }
+                    }
+                    BlockTexture.SNOW_WALL -> {
+                        val drift = if (y < 14) 14 else 0
+                        rgb(224 + drift + n / 2, 234 + drift + n / 2, 246)
+                    }
+                    BlockTexture.ITALY_WALL_YELLOW -> {
+                        val baseWear = if (y > 50) -22 else 0
+                        val stonePatch = (y > 54) && ((x / 10 + y / 5) % 2 == 0)
+                        val plaster = ((x * 3 + y * 5) % 23 == 0)
+                        when {
+                            stonePatch -> rgb(146 + n, 134 + n, 114 + n)
+                            plaster -> rgb(206 + baseWear + n, 174 + baseWear + n, 108 + baseWear + n)
+                            else -> rgb(224 + baseWear + n, 192 + baseWear + n, 122 + baseWear + n)
+                        }
+                    }
+                    BlockTexture.ITALY_WALL_SALMON -> {
+                        val baseWear = if (y > 50) -20 else 0
+                        val damp = if (y > 56) -14 else 0
+                        val fleck = ((x * 7 + y * 3) % 19 == 0)
+                        if (fleck) rgb(188 + baseWear + n, 122 + baseWear + n, 94 + baseWear + n)
+                        else rgb(212 + baseWear + damp + n, 146 + baseWear + damp + n, 114 + baseWear + damp + n)
+                    }
+                    BlockTexture.ITALY_WINE_BARREL -> {
+                        val hoop = y in 10..14 || y in 49..53
+                        val rivet = hoop && (x % 12 == 6)
+                        val stave = (x % 8 == 0)
+                        val curveShade = (abs(x - 32) / 3)
+                        when {
+                            rivet -> rgb(96, 98, 104)
+                            hoop -> rgb(42 + n / 2, 44 + n / 2, 48 + n / 2)
+                            stave -> rgb(66 + n / 2, 38 + n / 2, 20 + n / 2)
+                            else -> rgb(124 - curveShade + n, 76 - curveShade / 2 + n, 40 + n)
+                        }
+                    }
+                    BlockTexture.ITALY_FRUIT_CRATE -> {
+                        val frame = x < 5 || x >= size - 5 || y < 5 || y >= size - 5
+                        val fx = (x - 5) % 11
+                        val fy = (y - 5) % 11
+                        val distSq = (fx - 5) * (fx - 5) + (fy - 5) * (fy - 5)
+                        val kind = ((x - 5) / 11 + (y - 5) / 11 * 3) % 3
+                        when {
+                            frame -> rgb(144 + n, 104 + n, 60 + n)
+                            distSq <= 18 -> when (kind) {
+                                0 -> rgb(242 + n / 2, 138 + n / 2, 24)  // Italian oranges
+                                1 -> rgb(208 + n / 2, 44 + n / 2, 36)   // Red apples
+                                else -> rgb(240 + n / 2, 212 + n / 2, 42) // Amalfi lemons
+                            }
+                            else -> rgb(62, 42, 24)
+                        }
+                    }
+                    BlockTexture.ITALY_VEG_CRATE -> {
+                        val frame = x < 5 || x >= size - 5 || y < 5 || y >= size - 5
+                        val fx = (x - 5) % 12
+                        val fy = (y - 5) % 12
+                        val distSq = (fx - 6) * (fx - 6) + (fy - 6) * (fy - 6)
+                        val stripe = (fx % 3 == 0)
+                        when {
+                            frame -> rgb(138 + n, 98 + n, 58 + n)
+                            distSq <= 22 -> if (stripe) rgb(44 + n / 2, 118 + n / 2, 48 + n / 2)
+                                else rgb(76 + n / 2, 168 + n / 2, 68 + n / 2)
+                            else -> rgb(48, 38, 22)
+                        }
+                    }
+                    BlockTexture.ITALY_SHUTTER -> {
+                        val outerFrame = x < 4 || x >= size - 4 || y < 4 || y >= size - 4
+                        val midBar = abs(x - 32) <= 2
+                        val louver = (y % 5 < 2)
+                        val glassPane = (x in 18..46 && y in 12..52 && !midBar)
+                        when {
+                            outerFrame || midBar -> rgb(34 + n / 2, 74 + n / 2, 48 + n / 2)
+                            glassPane -> {
+                                val paneMuntin = (y == 32)
+                                if (paneMuntin) rgb(40, 82, 54)
+                                else rgb(36 + (y / 6), 54 + (y / 5), 68 + (x / 8))
+                            }
+                            louver -> rgb(30 + n / 2, 66 + n / 2, 42 + n / 2)
+                            else -> rgb(48 + n / 2, 102 + n / 2, 66 + n / 2)
+                        }
+                    }
+                    BlockTexture.ITALY_CARPET -> {
+                        val border1 = x < 5 || x >= size - 5 || y < 5 || y >= size - 5
+                        val border2 = x in 7..9 || x in (size - 10)..(size - 8) || y in 7..9 || y in (size - 10)..(size - 8)
+                        val diamond = (abs(x - 32) + abs(y - 32)) % 14 < 2
+                        when {
+                            border1 -> rgb(104 + n / 2, 22 + n / 2, 24 + n / 2)
+                            border2 -> rgb(206 + n / 2, 164 + n / 2, 68 + n / 2)
+                            diamond -> rgb(186 + n / 2, 138 + n / 2, 58 + n / 2)
+                            else -> rgb(146 + n / 2, 32 + n / 2, 34 + n / 2)
+                        }
+                    }
+                    BlockTexture.ITALY_PAINTING -> {
+                        val goldFrame = x < 6 || x >= size - 6 || y < 6 || y >= size - 6
+                        val innerTrim = x in 6..7 || x in (size - 8)..(size - 7) || y in 6..7 || y in (size - 8)..(size - 7)
+                        val hillY = 38 + ((x - 32) * (x - 32)) / 90
+                        val cypress = (x in 18..21 && y in 24..46) || (x in 44..47 && y in 28..48)
+                        when {
+                            goldFrame -> rgb(196 + n / 2, 158 + n / 2, 62 + n / 2)
+                            innerTrim -> rgb(112, 82, 32)
+                            cypress -> rgb(38 + n / 2, 74 + n / 2, 34 + n / 2)
+                            y < hillY -> rgb(142 + y / 2 + n / 2, 184 + n / 2, 224)
+                            else -> rgb(124 + n / 2, 148 + n / 2, 76 + n / 2)
+                        }
+                    }
+                    BlockTexture.ITALY_RADIO -> {
+                        val woodCase = x < 5 || x >= size - 5 || y < 5 || y >= size - 5
+                        val dial = x in 10..54 && y in 12..24
+                        val dialNeedle = dial && x in 30..31
+                        val grille = x in 10..54 && y in 30..54
+                        val slat = grille && (y % 4 < 2)
+                        when {
+                            woodCase -> rgb(92 + n / 2, 52 + n / 2, 26 + n / 2)
+                            dialNeedle -> rgb(236, 60, 42)
+                            dial -> rgb(248, 212, 118)
+                            slat -> rgb(54, 42, 30)
+                            grille -> rgb(168, 144, 102)
+                            else -> rgb(68 + n / 2, 40 + n / 2, 22 + n / 2)
+                        }
+                    }
+                    BlockTexture.ITALY_WOOD_DOOR -> {
+                        val frame = x < 5 || x >= size - 5 || y < 4 || y >= size - 4
+                        val centerSeam = abs(x - 32) <= 1
+                        val panel = ((x in 10..26) || (x in 38..54)) && ((y in 10..28) || (y in 36..54))
+                        val handle = (x in 27..29 || x in 35..37) && y in 31..35
+                        val plank = x % 7 == 0
+                        when {
+                            handle -> rgb(198, 168, 76)
+                            frame || centerSeam -> rgb(64 + n / 2, 38 + n / 2, 20 + n / 2)
+                            panel -> rgb(118 + n / 2, 74 + n / 2, 40 + n / 2)
+                            plank -> rgb(82 + n / 2, 50 + n / 2, 28 + n / 2)
+                            else -> rgb(98 + n / 2, 62 + n / 2, 34 + n / 2)
+                        }
+                    }
+                    BlockTexture.ITALY_STONE_BASE -> {
+                        // CS 1.6 cs_italy rough stacked stone masonry wainscot foundation
+                        val row = y / 10
+                        val rowOffset = (row * 17) % 24
+                        val blockW = 14 + (row % 3) * 4
+                        val bx = (x + rowOffset) % blockW
+                        val by = y % 10
+                        val crevice = (bx <= 1 || by <= 1 || (bx == 2 && y % 3 == 0))
+                        val stoneHash = (((x + rowOffset) / blockW) * 13 + row * 7) % 5
+                        val baseR = 110 + stoneHash * 11
+                        val baseG = 104 + stoneHash * 10
+                        val baseB = 94 + stoneHash * 9
+                        val topLip = if (y < 4) 18 else 0
+                        if (crevice) rgb(48 + n / 2, 44 + n / 2, 40 + n / 2)
+                        else rgb(baseR + topLip + n, baseG + topLip + n, baseB + topLip + n)
+                    }
+                    BlockTexture.ITALY_WHITE_CURB -> {
+                        // Clean off-white stone curbstone & gable rosette trim seen along Mid ramp in CS 1.6
+                        val seam = (x % 32 == 0) || (y < 2) || (y > size - 3)
+                        if (seam) rgb(176 + n / 2, 174 + n / 2, 168 + n / 2)
+                        else rgb(228 + n / 2, 224 + n / 2, 214 + n / 2)
+                    }
+                    BlockTexture.ITALY_FLEUR_CREST -> {
+                        // Carved stone fleur-de-lis emblem from the CT V-fork building in CS 1.6
+                        val border = x < 5 || x >= size - 5 || y < 5 || y >= size - 5
+                        val cx = x - 32
+                        val cy = y - 32
+                        val topPetal = abs(cx) < (14 - abs(y - 24)) * 0.55f && y in 11..34
+                        val leftPetal = (cx + 11) * (cx + 11) + (cy + 2) * (cy + 2) < 62 && cx < -3
+                        val rightPetal = (cx - 11) * (cx - 11) + (cy + 2) * (cy + 2) < 62 && cx > 3
+                        val band = y in 34..38 && abs(cx) < 12
+                        val baseStem = abs(cx) < 5 && y in 39..51
+                        when {
+                            border -> rgb(118 + n / 2, 114 + n / 2, 106 + n / 2)
+                            topPetal || leftPetal || rightPetal || band || baseStem ->
+                                rgb(224 + n / 2, 218 + n / 2, 206 + n / 2)
+                            else -> rgb(146 + n / 2, 140 + n / 2, 130 + n / 2)
+                        }
+                    }
+                    BlockTexture.ITALY_FLOWER_WINDOW -> {
+                        // Shuttered window with white window box & red geraniums seen at the V-fork nose
+                        val outerFrame = x < 5 || x >= size - 5 || y < 5 || y >= size - 5
+                        val sill = y in 52..59 && x in 10..54
+                        val planter = y in 42..52 && x in 14..50
+                        val flowerRed = y in 33..43 && x in 16..48 && ((x * 5 + y * 3) % 7 < 3)
+                        val leafGreen = y in 34..45 && x in 15..49 && ((x * 3 + y * 7) % 5 < 2)
+                        val muntin = (abs(x - 32) <= 1 || y == 24) && y < 42
+                        when {
+                            outerFrame || muntin -> rgb(38 + n / 2, 34 + n / 2, 28 + n / 2)
+                            planter -> rgb(222 + n / 2, 216 + n / 2, 206 + n / 2)
+                            flowerRed -> rgb(216 + n / 2, 42 + n / 2, 42 + n / 2)
+                            leafGreen -> rgb(48 + n / 2, 128 + n / 2, 52 + n / 2)
+                            sill -> rgb(138 + n / 2, 132 + n / 2, 122 + n / 2)
+                            else -> rgb(24 + (y / 8), 32 + (y / 7), 42 + (x / 10))
+                        }
+                    }
+                    BlockTexture.AWNING_BLUE -> {
+                        if ((x / 8) % 2 == 0) rgb(44 + n, 92 + n, 178 + n)
+                        else rgb(236 + n / 2, 236 + n / 2, 230 + n / 2)
+                    }
+                }
+                bmp.setPixel(x, y, color)
+            }
+        }
+        return bmp
+    }
+
+    private fun generateItalyCs16Bitmap(matCode: Int): Bitmap {
+        val size = 256
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint().apply { isAntiAlias = false }
+        val rnd = Random(matCode * 7919 + 1616)
+
+        when (matCode) {
+            // 4: Outdoor Cobblestone Street & Plaza (#7A7D7D / #636666 with #454747 dark mortar)
+            4 -> {
+                canvas.drawColor(Color.parseColor("#454747"))
+                val rows = 8
+                val cols = 4
+                val stoneH = size / rows // 32
+                val stoneW = size / cols // 64
+                for (r in 0 until rows) {
+                    val shift = if (r % 2 == 0) 0 else stoneW / 2
+                    for (c in -1..cols) {
+                        val x0 = c * stoneW + shift + 2
+                        val y0 = r * stoneH + 2
+                        val x1 = (c + 1) * stoneW + shift - 2
+                        val y1 = (r + 1) * stoneH - 2
+                        val isLight = ((r * 3 + c + 4) and 1) == 0
+                        val baseHex = if (isLight) 0x7A7D7D else 0x636666
+                        val jitter = rnd.nextInt(-8, 9)
+                        val br = ((baseHex ushr 16) and 0xFF) + jitter
+                        val bg = ((baseHex ushr 8) and 0xFF) + jitter
+                        val bb = (baseHex and 0xFF) + jitter
+                        paint.color = rgb(br, bg, bb)
+                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                        // Retro 2px top-left bevel highlight & bottom-right shadow
+                        paint.color = rgb(br + 16, bg + 16, bb + 16)
+                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), (y0 + 2).toFloat(), paint)
+                        canvas.drawRect(x0.toFloat(), y0.toFloat(), (x0 + 2).toFloat(), y1.toFloat(), paint)
+                        paint.color = rgb(br - 18, bg - 18, bb - 18)
+                        canvas.drawRect(x0.toFloat(), (y1 - 2).toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                        canvas.drawRect((x1 - 2).toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                    }
+                }
+                addPixelNoise(canvas, paint, size, 2, 1600, 14, rnd)
+            }
+
+            // 1: Wine Cellar & Underground Tunnel Floor (brightened warm brown-gray brick for clear visibility)
+            1 -> {
+                canvas.drawColor(Color.parseColor("#4D4036"))
+                val rows = 8
+                val cols = 4
+                val brickH = size / rows
+                val brickW = size / cols
+                for (r in 0 until rows) {
+                    val shift = if (r % 2 == 0) 0 else brickW / 2
+                    for (c in -1..cols) {
+                        val x0 = c * brickW + shift + 2
+                        val y0 = r * brickH + 2
+                        val x1 = (c + 1) * brickW + shift - 2
+                        val y1 = (r + 1) * brickH - 2
+                        val j = rnd.nextInt(-10, 11)
+                        paint.color = rgb(0x80 + j, 0x6E + j, 0x5E + j)
+                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                        paint.color = rgb(0x6D + j, 0x5C + j, 0x4E + j)
+                        canvas.drawRect(x0.toFloat(), (y1 - 3).toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                    }
+                }
+                addPixelNoise(canvas, paint, size, 2, 1800, 14, rnd)
+            }
+
+            // 10: Weathered Amber-Ochre Stone & Timber Stairs (matched to Image 5 cs_italy stairs)
+            10 -> {
+                canvas.drawColor(Color.parseColor("#3E3122"))
+                val steps = 4
+                val stepH = size / steps // 64
+                val cols = 4
+                val treadW = size / cols
+                val stepTones = intArrayOf(0x9C7E54, 0x846844, 0xAA8B5F, 0x766143)
+                for (s in 0 until steps) {
+                    val yTop = s * stepH
+                    val yBot = yTop + stepH
+                    val shift = if (s % 2 == 0) 0 else treadW / 2
+                    for (c in -1..cols) {
+                        val x0 = c * treadW + shift + 2
+                        val x1 = (c + 1) * treadW + shift - 2
+                        val hex = stepTones[(s + c + 8) % stepTones.size]
+                        val j = rnd.nextInt(-8, 9)
+                        val br = ((hex ushr 16) and 0xFF) + j
+                        val bg = ((hex ushr 8) and 0xFF) + j
+                        val bb = (hex and 0xFF) + j
+                        paint.color = rgb(br, bg, bb)
+                        canvas.drawRect(x0.toFloat(), (yTop + 6).toFloat(), x1.toFloat(), (yBot - 2).toFloat(), paint)
+                        // Worn grain & moss patches along treads
+                        for (g in 0 until 6) {
+                            val gy = yTop + 10 + rnd.nextInt((stepH - 18).coerceAtLeast(4))
+                            paint.color = if (g % 2 == 0) Color.argb(65, 58, 48, 32) else Color.argb(45, 205, 178, 132)
+                            canvas.drawRect(x0.toFloat(), gy.toFloat(), x1.toFloat(), (gy + 3).toFloat(), paint)
+                        }
+                        // Sunlit stair nose bevel
+                        paint.color = rgb(br + 24, bg + 20, bb + 14)
+                        canvas.drawRect(x0.toFloat(), (yTop + 5).toFloat(), x1.toFloat(), (yTop + 9).toFloat(), paint)
+                    }
+                    // Dark step-riser shadow line
+                    paint.color = Color.parseColor("#35281B")
+                    canvas.drawRect(0f, yTop.toFloat(), size.toFloat(), (yTop + 5).toFloat(), paint)
+                }
+                addPixelNoise(canvas, paint, size, 2, 1600, 14, rnd)
+            }
+
+            // 0: Light sunlit Italian limestone stucco base so per-building vertex tints stay vibrant
+            0 -> {
+                canvas.drawColor(Color.parseColor("#F0E8D8"))
+                // Mottled #DFD3BF plaster patches wrapping seamlessly
+                for (i in 0 until 280) {
+                    val px = rnd.nextInt(size)
+                    val py = rnd.nextInt(size)
+                    val pw = 6 + rnd.nextInt(22)
+                    val ph = 6 + rnd.nextInt(18)
+                    val shift = rnd.nextInt(-6, 7)
+                    paint.color = if (i % 3 == 0) {
+                        Color.argb(105, (0xF2 + shift).coerceIn(0, 255), (0xEA + shift).coerceIn(0, 255), (0xDA + shift).coerceIn(0, 255))
+                    } else {
+                        Color.argb(115, (0xDF + shift).coerceIn(0, 255), (0xD3 + shift).coerceIn(0, 255), (0xBF + shift).coerceIn(0, 255))
+                    }
+                    for (ox in intArrayOf(0, -size, size)) {
+                        for (oy in intArrayOf(0, -size, size)) {
+                            val rx = px + ox
+                            val ry = py + oy
+                            if (rx + pw >= 0 && rx < size && ry + ph >= 0 && ry < size) {
+                                canvas.drawRect(rx.toFloat(), ry.toFloat(), (rx + pw).toFloat(), (ry + ph).toFloat(), paint)
+                            }
+                        }
+                    }
+                }
+                // Subtle vertical rain/age streaks
+                for (i in 0 until 36) {
+                    val sx = rnd.nextInt(size).toFloat()
+                    val sy = rnd.nextInt(size).toFloat()
+                    val sh = 18f + rnd.nextInt(44)
+                    paint.color = Color.argb(32, 140, 128, 112)
+                    canvas.drawRect(sx, sy, sx + 3f, sy + sh, paint)
+                }
+                addPixelNoise(canvas, paint, size, 2, 2200, 13, rnd)
+            }
+
+            // 5: Ground-Level Brown-Gray Stone Plinth & Cellar Wall (brightened #80766F for tunnel readability)
+            5 -> {
+                canvas.drawColor(Color.parseColor("#544D48"))
+                val rows = 4
+                val rowH = size / rows // 64
+                for (r in 0 until rows) {
+                    val cols = if (r % 2 == 0) 4 else 3
+                    val blockW = size / cols
+                    val shift = if (r % 2 == 0) 0 else 28
+                    for (c in -1..cols) {
+                        val x0 = c * blockW + shift + 2
+                        val y0 = r * rowH + 2
+                        val x1 = (c + 1) * blockW + shift - 2
+                        val y1 = (r + 1) * rowH - 2
+                        val j = rnd.nextInt(-10, 11)
+                        paint.color = rgb(0x80 + j, 0x76 + j, 0x6F + j)
+                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                        paint.color = rgb(0x94 + j, 0x89 + j, 0x81 + j)
+                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), (y0 + 3).toFloat(), paint)
+                        paint.color = rgb(0x63 + j, 0x5B + j, 0x55 + j)
+                        canvas.drawRect(x0.toFloat(), (y1 - 3).toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                    }
+                }
+                addPixelNoise(canvas, paint, size, 2, 1800, 15, rnd)
+            }
+
+            // 6: Sunlit Natural Pine Wooden Crates (authentic golden-honey planks, outer mitered frame, Z-brace, knots & iron nails)
+            6 -> {
+                canvas.drawColor(Color.parseColor("#CFA266"))
+                // 1. Recessed horizontal tongue-and-groove pine slats (5 boards)
+                val slats = 5
+                val slatH = size / slats // 51px
+                val baseTones = intArrayOf(0xD8AE74, 0xCE9E5F, 0xDFB77E, 0xC9985A, 0xD4A76C)
+                for (s in 0 until slats) {
+                    val y0 = s * slatH
+                    val y1 = if (s == slats - 1) size else y0 + slatH
+                    val hex = baseTones[s % baseTones.size]
+                    val br = (hex ushr 16) and 0xFF
+                    val bg = (hex ushr 8) and 0xFF
+                    val bb = hex and 0xFF
+                    paint.color = rgb(br, bg, bb)
+                    canvas.drawRect(0f, y0.toFloat(), size.toFloat(), y1.toFloat(), paint)
+
+                    // Rich multi-tone horizontal wood grain fibers
+                    for (g in 0 until 26) {
+                        val gy = y0 + 5 + rnd.nextInt((y1 - y0 - 8).coerceAtLeast(4))
+                        val gx = rnd.nextInt(size)
+                        val gw = 20 + rnd.nextInt(110)
+                        paint.color = if (g % 3 == 0) {
+                            Color.argb(68, (br + 24).coerceAtMost(255), (bg + 20).coerceAtMost(255), (bb + 16).coerceAtMost(255))
+                        } else {
+                            Color.argb(74, (br - 36).coerceAtLeast(0), (bg - 30).coerceAtLeast(0), (bb - 24).coerceAtLeast(0))
+                        }
+                        canvas.drawRect(gx.toFloat(), gy.toFloat(), (gx + gw).toFloat(), (gy + 2).toFloat(), paint)
+                    }
+
+                    // Occasional subtle pine wood knot
+                    if (s == 1 || s == 3) {
+                        val kx = (if (s == 1) 82 else 172).toFloat()
+                        val ky = (y0 + (y1 - y0) / 2).toFloat()
+                        paint.color = Color.argb(120, 118, 76, 36)
+                        canvas.drawOval(kx - 10f, ky - 5f, kx + 10f, ky + 5f, paint)
+                        paint.color = Color.argb(145, 86, 52, 22)
+                        canvas.drawOval(kx - 5f, ky - 2.5f, kx + 5f, ky + 2.5f, paint)
+                    }
+
+                    // Crisp dark seam groove & sunny bevel lip between slats
+                    paint.color = Color.parseColor("#543617")
+                    canvas.drawRect(0f, y0.toFloat(), size.toFloat(), (y0 + 3).toFloat(), paint)
+                    paint.color = Color.parseColor("#E8C895")
+                    canvas.drawRect(0f, (y0 + 3).toFloat(), size.toFloat(), (y0 + 5).toFloat(), paint)
+                }
+
+                // 2. Diagonal timber Z-brace beam across recessed interior (pixel-crisp GoldSrc cross-batten)
+                val frameW = 22
+                val innerMin = frameW
+                val innerMax = size - frameW
+                val braceHalf = 11
+                for (y in innerMin until innerMax) {
+                    val xCenter = y // 45-deg diagonal across square 256x256
+                    val bx0 = (xCenter - braceHalf).coerceAtLeast(innerMin)
+                    val bx1 = (xCenter + braceHalf).coerceAtMost(innerMax)
+                    // Drop shadow below/right of diagonal beam
+                    paint.color = Color.argb(125, 62, 38, 16)
+                    canvas.drawRect((bx1).toFloat(), (y + 2).toFloat(), (bx1 + 4).coerceAtMost(innerMax).toFloat(), (y + 4).toFloat(), paint)
+                    // Brace base amber pine
+                    val grain = ((y * 7) % 11) - 5
+                    paint.color = rgb(0xC6 + grain, 0x93 + grain, 0x54 + grain / 2)
+                    canvas.drawRect(bx0.toFloat(), y.toFloat(), bx1.toFloat(), (y + 1).toFloat(), paint)
+                    // Upper-left sunlight highlight & lower-right outline
+                    paint.color = Color.parseColor("#E6C38E")
+                    canvas.drawRect(bx0.toFloat(), y.toFloat(), (bx0 + 2).coerceAtMost(bx1).toFloat(), (y + 1).toFloat(), paint)
+                    paint.color = Color.parseColor("#583918")
+                    canvas.drawRect((bx1 - 2).coerceAtLeast(bx0).toFloat(), y.toFloat(), bx1.toFloat(), (y + 1).toFloat(), paint)
+                }
+
+                // 3. Sturdy outer shipping crate frame (22px mitred pine timber border + crisp shadow seams)
+                val fw = frameW.toFloat()
+                val fSize = size.toFloat()
+                paint.color = Color.parseColor("#BD8B4E")
+                canvas.drawRect(0f, 0f, fSize, fw, paint)
+                canvas.drawRect(0f, fSize - fw, fSize, fSize, paint)
+                canvas.drawRect(0f, fw, fw, fSize - fw, paint)
+                canvas.drawRect(fSize - fw, fw, fSize, fSize - fw, paint)
+
+                // Outer frame edge darkening & inner recessed bezel highlight/shadow
+                paint.color = Color.parseColor("#4D3014")
+                canvas.drawRect(0f, 0f, fSize, 3f, paint)
+                canvas.drawRect(0f, fSize - 3f, fSize, fSize, paint)
+                canvas.drawRect(0f, 0f, 3f, fSize, paint)
+                canvas.drawRect(fSize - 3f, 0f, fSize, fSize, paint)
+
+                // Inner frame shadow groove (bordering the recessed plank bed)
+                paint.color = Color.parseColor("#563616")
+                canvas.drawRect(fw - 3f, fw - 3f, fSize - fw + 3f, fw, paint)
+                canvas.drawRect(fw - 3f, fSize - fw, fSize - fw + 3f, fSize - fw + 3f, paint)
+                canvas.drawRect(fw - 3f, fw, fw, fSize - fw, paint)
+                canvas.drawRect(fSize - fw, fw, fSize - fw + 3f, fSize - fw, paint)
+
+                // Sunlit inner edge bevel on frame
+                paint.color = Color.parseColor("#E8C996")
+                canvas.drawRect(3f, 3f, fSize - 3f, 5f, paint)
+                canvas.drawRect(3f, 3f, 5f, fSize - 3f, paint)
+
+                // Corner mitre joints
+                paint.color = Color.parseColor("#5A3918")
+                for (d in 3 until frameW step 2) {
+                    canvas.drawRect(d.toFloat(), d.toFloat(), (d + 2).toFloat(), (d + 2).toFloat(), paint)
+                    canvas.drawRect((size - d - 2).toFloat(), d.toFloat(), (size - d).toFloat(), (d + 2).toFloat(), paint)
+                    canvas.drawRect(d.toFloat(), (size - d - 2).toFloat(), (d + 2).toFloat(), (size - d).toFloat(), paint)
+                    canvas.drawRect((size - d - 2).toFloat(), (size - d - 2).toFloat(), (size - d).toFloat(), (size - d).toFloat(), paint)
+                }
+
+                // 4. Forged iron nail heads around frame corners & diagonal brace ends
+                val nailCoords = intArrayOf(
+                    11, 16, 16, 11,
+                    size - 15, 11, size - 11, 16,
+                    11, size - 15, 16, size - 11,
+                    size - 15, size - 11, size - 11, size - 15,
+                    29, 29, size - 33, size - 33,
+                    126, 10, 126, size - 14,
+                    10, 126, size - 14, 126
+                )
+                for (i in nailCoords.indices step 2) {
+                    val nx = nailCoords[i].toFloat()
+                    val ny = nailCoords[i + 1].toFloat()
+                    paint.color = Color.parseColor("#35261B")
+                    canvas.drawRect(nx, ny, nx + 4f, ny + 4f, paint)
+                    paint.color = Color.parseColor("#75604F")
+                    canvas.drawRect(nx, ny, nx + 2f, ny + 2f, paint)
+                }
+
+                addPixelNoise(canvas, paint, size, 2, 1600, 11, rnd)
+            }
+
+            // 7: Warm Aged Indoor Hardwood Floorboards (Hostage House F2 & Apartments — no crate Z-braces)
+            7 -> {
+                canvas.drawColor(Color.parseColor("#8A5B36"))
+                val planks = 8
+                val plankH = size / planks // 32px
+                val plankTones = intArrayOf(0x8F613B, 0x7E5230, 0x996942, 0x845734)
+                for (p in 0 until planks) {
+                    val y0 = p * plankH
+                    val y1 = y0 + plankH
+                    val hex = plankTones[p % plankTones.size]
+                    val br = (hex ushr 16) and 0xFF
+                    val bg = (hex ushr 8) and 0xFF
+                    val bb = hex and 0xFF
+                    paint.color = rgb(br, bg, bb)
+                    canvas.drawRect(0f, y0.toFloat(), size.toFloat(), y1.toFloat(), paint)
+                    for (g in 0 until 20) {
+                        val gy = y0 + 3 + rnd.nextInt((plankH - 6).coerceAtLeast(3))
+                        val gx = rnd.nextInt(size)
+                        val gw = 18 + rnd.nextInt(96)
+                        paint.color = Color.argb(56, (br - 26).coerceAtLeast(0), (bg - 20).coerceAtLeast(0), (bb - 14).coerceAtLeast(0))
+                        canvas.drawRect(gx.toFloat(), gy.toFloat(), (gx + gw).toFloat(), (gy + 2).toFloat(), paint)
+                    }
+                    // Staggered plank butt-joint
+                    val jointX = ((p * 97 + 41) % (size - 24)) + 12
+                    paint.color = Color.parseColor("#472C17")
+                    canvas.drawRect(0f, y0.toFloat(), size.toFloat(), (y0 + 2).toFloat(), paint)
+                    canvas.drawRect(jointX.toFloat(), y0.toFloat(), (jointX + 2).toFloat(), y1.toFloat(), paint)
+                }
+                addPixelNoise(canvas, paint, size, 2, 1400, 10, rnd)
+            }
+
+            // 2: Terracotta Sloped Roof Tiles (Image 3: sunlit Tuscan terracotta clay #C05137 / #A5402B)
+            2 -> {
+                canvas.drawColor(Color.parseColor("#B84C33"))
+                val courses = 4
+                val courseH = size / courses // 64
+                val barrelW = 32
+                for (row in 0 until courses) {
+                    val y0 = row * courseH
+                    for (x in 0 until size step 2) {
+                        val phase = ((x % barrelW).toFloat() / barrelW.toFloat()) * (Math.PI.toFloat() * 2f)
+                        val wave = kotlin.math.sin(phase.toDouble()).toFloat()
+                        val shade = (wave * 26f).toInt()
+                        val j = rnd.nextInt(-5, 6)
+                        paint.color = rgb(0xBC + shade + j, 0x52 + shade / 2 + j, 0x38 + shade / 3 + j)
+                        canvas.drawRect(x.toFloat(), y0.toFloat(), (x + 2).toFloat(), (y0 + courseH).toFloat(), paint)
+                    }
+                    // Scalloped dark under-tile overlap shadow at bottom of each course
+                    for (x in 0 until size step 2) {
+                        val localX = (x % barrelW) - barrelW / 2
+                        val archDrop = (6f * (1f - (localX * localX).toFloat() / ((barrelW / 2) * (barrelW / 2)))).toInt()
+                        paint.color = Color.parseColor("#6E281A")
+                        canvas.drawRect(
+                            x.toFloat(),
+                            (y0 + courseH - 6 - archDrop).toFloat(),
+                            (x + 2).toFloat(),
+                            (y0 + courseH).toFloat(),
+                            paint
+                        )
+                    }
+                }
+                addPixelNoise(canvas, paint, size, 2, 1400, 13, rnd)
+            }
+
+            // 3: Ceiling Timber / Plaster (brightened #786C61 so tunnel/cellar ceilings aren't black)
+            3 -> {
+                canvas.drawColor(Color.parseColor("#786C61"))
+                val planks = 4
+                val plankH = size / planks
+                for (p in 0 until planks) {
+                    val y0 = p * plankH
+                    val j = rnd.nextInt(-6, 7)
+                    paint.color = rgb(0x78 + j, 0x6C + j, 0x61 + j)
+                    canvas.drawRect(0f, y0.toFloat(), size.toFloat(), (y0 + plankH).toFloat(), paint)
+                    paint.color = Color.parseColor("#574E46")
+                    canvas.drawRect(0f, y0.toFloat(), size.toFloat(), (y0 + 4).toFloat(), paint)
+                }
+                addPixelNoise(canvas, paint, size, 2, 1400, 10, rnd)
+            }
+
+            // 8: Realistic Woven Market Awning Fabric (neutral tinted woven linen/canvas with fold creases & stitched seams)
+            8 -> {
+                canvas.drawColor(Color.parseColor("#E6DFD2"))
+                // Subtle woven fabric panels with gentle sag shading + stitched seams
+                val panelW = 64
+                for (x in 0 until size step 2) {
+                    val localX = (x % panelW).toFloat() / panelW.toFloat()
+                    val sag = kotlin.math.sin((localX * Math.PI).toDouble()).toFloat()
+                    val shade = ((sag - 0.45f) * 24f).toInt()
+                    val weft = if ((x / 2) % 2 == 0) 4 else -4
+                    paint.color = rgb(228 + shade + weft, 222 + shade + weft, 209 + shade + weft)
+                    canvas.drawRect(x.toFloat(), 0f, (x + 2).toFloat(), size.toFloat(), paint)
+                }
+                for (y in 0 until size step 4) {
+                    paint.color = Color.argb(if ((y / 4) % 2 == 0) 24 else 10, 80, 72, 62)
+                    canvas.drawRect(0f, y.toFloat(), size.toFloat(), (y + 2).toFloat(), paint)
+                }
+                for (sx in 0 until size step panelW) {
+                    paint.color = Color.argb(96, 95, 84, 70)
+                    canvas.drawRect(sx.toFloat(), 0f, (sx + 3).toFloat(), size.toFloat(), paint)
+                }
+                addPixelNoise(canvas, paint, size, 2, 1600, 10, rnd)
+            }
+
+            // 11: Iconic Cobalt-Blue Market Tarpaulin Canopy (Image 3)
+            11 -> {
+                canvas.drawColor(Color.parseColor("#2E56A6"))
+                val panelW = 64
+                for (x in 0 until size step 2) {
+                    val localX = (x % panelW).toFloat() / panelW.toFloat()
+                    val fold = kotlin.math.sin((localX * Math.PI).toDouble()).toFloat()
+                    val lift = ((fold - 0.35f) * 28f).toInt()
+                    val thread = if ((x / 2) % 2 == 0) 5 else -4
+                    paint.color = rgb(0x2F + lift / 2 + thread, 0x58 + lift + thread, 0xAB + lift + thread)
+                    canvas.drawRect(x.toFloat(), 0f, (x + 2).toFloat(), size.toFloat(), paint)
+                }
+                // Cross-woven canvas tarp texture & stitched seams
+                for (y in 0 until size step 4) {
+                    paint.color = Color.argb(28, 16, 30, 72)
+                    canvas.drawRect(0f, y.toFloat(), size.toFloat(), (y + 2).toFloat(), paint)
+                }
+                paint.color = Color.argb(120, 22, 42, 92)
+                for (sx in 0 until size step panelW) {
+                    canvas.drawRect(sx.toFloat(), 0f, (sx + 3).toFloat(), size.toFloat(), paint)
+                }
+                paint.color = Color.argb(80, 118, 152, 224)
+                canvas.drawRect(0f, 3f, size.toFloat(), 6f, paint)
+                addPixelNoise(canvas, paint, size, 2, 1600, 10, rnd)
+            }
+
+            // 12: Tall Arched Renaissance Fresco (Image 5 T-Spawn wall mural)
+            12 -> {
+                canvas.drawColor(Color.parseColor("#E8D9B5"))
+                // Carved stone arch surround + recessed fresco painting
+                val archPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                archPaint.color = Color.parseColor("#8A806C")
+                canvas.drawRoundRect(RectF(6f, 6f, 250f, 250f), 116f, 116f, archPaint)
+                canvas.drawRect(6f, 122f, 250f, 250f, archPaint)
+
+                // Dark classical fresco background + gold halo sky arch
+                archPaint.color = Color.parseColor("#3B352A")
+                canvas.drawRoundRect(RectF(14f, 14f, 242f, 244f), 108f, 108f, archPaint)
+                canvas.drawRect(14f, 120f, 242f, 244f, archPaint)
+
+                archPaint.shader = LinearGradient(
+                    0f, 18f, 0f, 190f,
+                    intArrayOf(Color.parseColor("#A67D3F"), Color.parseColor("#5C4C35"), Color.parseColor("#2E281F")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(RectF(18f, 18f, 238f, 240f), 102f, 102f, archPaint)
+                canvas.drawRect(18f, 120f, 238f, 240f, archPaint)
+                archPaint.shader = null
+
+                // Classical ochre marble floor & pedestal steps
+                archPaint.color = Color.parseColor("#735D3E")
+                canvas.drawRect(18f, 196f, 238f, 240f, archPaint)
+                archPaint.color = Color.parseColor("#B89864")
+                canvas.drawRect(58f, 182f, 198f, 198f, archPaint)
+
+                // Central Renaissance figure + flanking robed figures in chiaroscuro
+                archPaint.color = Color.argb(180, 212, 168, 78)
+                canvas.drawCircle(128f, 76f, 20f, archPaint) // Golden halo
+                archPaint.color = Color.parseColor("#2D4F7A") // Ultramarine mantle
+                canvas.drawOval(RectF(94f, 92f, 162f, 188f), archPaint)
+                archPaint.color = Color.parseColor("#B84534") // Crimson tunic
+                canvas.drawOval(RectF(108f, 96f, 148f, 165f), archPaint)
+                archPaint.color = Color.parseColor("#E3BC8E")
+                canvas.drawCircle(128f, 77f, 11f, archPaint)
+
+                // Left & right robed saints (warm gold & scarlet robes seen in Image 5)
+                archPaint.color = Color.parseColor("#B83B2E")
+                canvas.drawOval(RectF(36f, 134f, 84f, 224f), archPaint)
+                archPaint.color = Color.parseColor("#E0B98B")
+                canvas.drawCircle(60f, 126f, 9f, archPaint)
+
+                archPaint.color = Color.parseColor("#C79238")
+                canvas.drawOval(RectF(172f, 136f, 220f, 224f), archPaint)
+                archPaint.color = Color.parseColor("#E0B98B")
+                canvas.drawCircle(196f, 128f, 9f, archPaint)
+
+                // Stone sill & aged fresco patina
+                paint.color = Color.parseColor("#A39982")
+                canvas.drawRect(4f, 240f, 252f, 256f, paint)
+                addPixelNoise(canvas, paint, size, 2, 1800, 14, rnd)
+            }
+
+            // 13: Ornate Gilt-Framed Tuscan Cypress & Hillside Villa Oil Painting
+            13 -> {
+                canvas.drawColor(Color.parseColor("#6B4A1A"))
+                // Carved gilded frame + recessed inner bezel
+                paint.color = Color.parseColor("#B88934")
+                canvas.drawRect(4f, 4f, 252f, 252f, paint)
+                paint.color = Color.parseColor("#E0B962")
+                canvas.drawRect(10f, 10f, 246f, 246f, paint)
+                paint.color = Color.parseColor("#543A14")
+                canvas.drawRect(18f, 18f, 238f, 238f, paint)
+
+                // Golden-hour Italian sky
+                val artPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                artPaint.shader = LinearGradient(
+                    0f, 24f, 0f, 145f,
+                    intArrayOf(Color.parseColor("#6C9BC4"), Color.parseColor("#CBD9C8"), Color.parseColor("#F2D299")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(24f, 24f, 232f, 150f, artPaint)
+                artPaint.shader = null
+
+                // Rolling Tuscan hills
+                artPaint.color = Color.parseColor("#6D824E")
+                canvas.drawOval(RectF(-10f, 118f, 195f, 232f), artPaint)
+                artPaint.color = Color.parseColor("#8A9B5A")
+                canvas.drawOval(RectF(78f, 128f, 260f, 246f), artPaint)
+                artPaint.color = Color.parseColor("#586B3E")
+                canvas.drawRect(24f, 162f, 232f, 232f, artPaint)
+
+                // Stone Tuscan villa & red roof on hillside
+                artPaint.color = Color.parseColor("#E2CEAA")
+                canvas.drawRect(128f, 128f, 174f, 158f, artPaint)
+                artPaint.color = Color.parseColor("#B54B34")
+                val roof = Path().apply {
+                    moveTo(123f, 128f); lineTo(151f, 112f); lineTo(179f, 128f); close()
+                }
+                canvas.drawPath(roof, artPaint)
+
+                // Iconic dark-green cypress silhouettes
+                artPaint.color = Color.parseColor("#2A4A28")
+                canvas.drawOval(RectF(56f, 82f, 76f, 186f), artPaint)
+                canvas.drawOval(RectF(80f, 96f, 98f, 188f), artPaint)
+                canvas.drawOval(RectF(190f, 94f, 208f, 184f), artPaint)
+                addPixelNoise(canvas, paint, size, 2, 1400, 11, rnd)
+            }
+
+            // 14: Venetian Carved Walnut Frame with Mediterranean Harbor Arch & Citrus
+            14 -> {
+                canvas.drawColor(Color.parseColor("#3D2714"))
+                paint.color = Color.parseColor("#593B1F")
+                canvas.drawRect(5f, 5f, 251f, 251f, paint)
+                paint.color = Color.parseColor("#C79B44")
+                canvas.drawRect(16f, 16f, 240f, 240f, paint)
+                paint.color = Color.parseColor("#2C1C0E")
+                canvas.drawRect(21f, 21f, 235f, 235f, paint)
+
+                val artPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                // Warm coastal sky & cobalt Mediterranean sea
+                artPaint.shader = LinearGradient(
+                    0f, 25f, 0f, 138f,
+                    intArrayOf(Color.parseColor("#88B4D6"), Color.parseColor("#EED6A8")),
+                    floatArrayOf(0f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(25f, 25f, 231f, 138f, artPaint)
+                artPaint.shader = null
+                artPaint.color = Color.parseColor("#33658A")
+                canvas.drawRect(25f, 134f, 231f, 178f, artPaint)
+
+                // Sun-warmed terrace parapet + wine amphora & Italian citrus still life
+                artPaint.color = Color.parseColor("#BFA984")
+                canvas.drawRect(25f, 174f, 231f, 231f, artPaint)
+                artPaint.color = Color.parseColor("#8C6E4B")
+                canvas.drawRect(25f, 174f, 231f, 182f, artPaint)
+
+                // Terracotta wine jug
+                artPaint.color = Color.parseColor("#A3462D")
+                canvas.drawOval(RectF(62f, 134f, 108f, 198f), artPaint)
+                canvas.drawRect(78f, 118f, 92f, 140f, artPaint)
+                // Oranges & lemons in bowl
+                artPaint.color = Color.parseColor("#735334")
+                canvas.drawOval(RectF(126f, 168f, 192f, 196f), artPaint)
+                artPaint.color = Color.parseColor("#E88623")
+                canvas.drawCircle(146f, 166f, 11f, artPaint)
+                canvas.drawCircle(172f, 167f, 11f, artPaint)
+                artPaint.color = Color.parseColor("#E8CE38")
+                canvas.drawCircle(159f, 158f, 10f, artPaint)
+                addPixelNoise(canvas, paint, size, 2, 1300, 11, rnd)
+            }
+
+            // 9: Wrought Iron Railings & Window Lattices
+            9 -> {
+                canvas.drawColor(Color.parseColor("#2E3338"))
+                for (x in 0 until size step 32) {
+                    paint.color = Color.parseColor("#4B525A")
+                    canvas.drawRect(x.toFloat(), 0f, (x + 10).toFloat(), size.toFloat(), paint)
+                }
+                paint.color = Color.parseColor("#3C4248")
+                canvas.drawRect(0f, 0f, size.toFloat(), 14f, paint)
+                canvas.drawRect(0f, (size - 14).toFloat(), size.toFloat(), size.toFloat(), paint)
+                addPixelNoise(canvas, paint, size, 2, 800, 10, rnd)
+            }
+
+            // 15: Decorative Iron Sconce / Hanging Lantern with Luminous Warm Amber-Gold Frosted Glass
+            15 -> {
+                canvas.drawColor(Color.parseColor("#2B241E"))
+                paint.color = Color.parseColor("#5A442E")
+                canvas.drawRect(8f, 8f, size - 8f, size - 8f, paint)
+                paint.color = Color.parseColor("#221C17")
+                canvas.drawRect(18f, 18f, size - 18f, size - 18f, paint)
+
+                val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                glowPaint.shader = RadialGradient(
+                    size * 0.5f,
+                    size * 0.5f,
+                    size * 0.44f,
+                    intArrayOf(
+                        Color.parseColor("#FFFBE6"),
+                        Color.parseColor("#FFE08A"),
+                        Color.parseColor("#E89C3C")
+                    ),
+                    floatArrayOf(0f, 0.58f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(28f, 28f, size - 28f, size - 28f, glowPaint)
+                glowPaint.shader = null
+
+                // Subtle iron mullions & corner bevels so lantern frames look crisp on both sconces & ceiling lamps
+                paint.color = Color.parseColor("#352B22")
+                canvas.drawRect(28f, 28f, 44f, 44f, paint)
+                canvas.drawRect(size - 44f, 28f, size - 28f, 44f, paint)
+                canvas.drawRect(28f, size - 44f, 44f, size - 28f, paint)
+                canvas.drawRect(size - 44f, size - 44f, size - 28f, size - 28f, paint)
+                canvas.drawRect(size * 0.5f - 4f, 28f, size * 0.5f + 4f, size - 28f, paint)
+                canvas.drawRect(28f, size * 0.5f - 4f, size - 28f, size * 0.5f + 4f, paint)
+                addPixelNoise(canvas, paint, size, 2, 500, 6, rnd)
+            }
+
+            else -> {
+                canvas.drawColor(Color.parseColor("#F0E8D8"))
+            }
+        }
+        return bmp
+    }
+
+    private fun addPixelNoise(
+        canvas: Canvas,
+        paint: Paint,
+        size: Int,
+        pixelSize: Int,
+        count: Int,
+        amplitude: Int,
+        rnd: Random
+    ) {
+        for (i in 0 until count) {
+            val px = (rnd.nextInt(size / pixelSize) * pixelSize).toFloat()
+            val py = (rnd.nextInt(size / pixelSize) * pixelSize).toFloat()
+            val dark = rnd.nextBoolean()
+            val alpha = 18 + rnd.nextInt(amplitude * 2)
+            paint.color = if (dark) Color.argb(alpha, 18, 16, 14) else Color.argb(alpha, 245, 242, 236)
+            canvas.drawRect(px, py, px + pixelSize, py + pixelSize, paint)
+        }
+    }
+
+    private fun rgb(r: Int, g: Int, b: Int): Int {
+        return Color.rgb(r.coerceIn(0, 255), g.coerceIn(0, 255), b.coerceIn(0, 255))
+    }
+}

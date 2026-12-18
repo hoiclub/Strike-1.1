@@ -1,0 +1,8 @@
+{
+  "name": "Strike 1.0",
+  "description": "Offline classic Half-Life 1.0 / CS 1.0 tactical FPS on Android with AI bots, classic weapon buy menu, cs_italy and Deathmatch maps, stylized cosplay squads, and customizable touch controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

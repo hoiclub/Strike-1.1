@@ -1,0 +1,51 @@
+name: Build iOS Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios/**"
+      - "app/src/main/assets/cs_italy.obj"
+      - ".github/workflows/ios-build.yml"
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build StrikeIOS (unsigned Release)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project StrikeIOS.xcodeproj \
+            -scheme StrikeIOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          mkdir -p ipa_stage/Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app ipa_stage/Payload/
+          cd ipa_stage
+          zip -qry ../StrikeIOS-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrikeIOS-unsigned-ipa
+          path: ios/StrikeIOS-unsigned.ipa
