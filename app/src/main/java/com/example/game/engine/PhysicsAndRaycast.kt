@@ -704,6 +704,76 @@ object PhysicsAndRaycast {
         } else null
     }
 
+    data class PenetrationExit(
+        val exitX: Float,
+        val exitY: Float,
+        val exitZ: Float,
+        val thickness: Float
+    )
+
+    private fun isPointInsideSolidBlock(x: Float, y: Float, z: Float, blocks: List<MapBlock>): Boolean {
+        for (i in blocks.indices) {
+            val b = blocks[i]
+            if (!b.solid) continue
+            if (x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && z > b.minZ && z < b.maxZ) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /**
+     * Checks if the hit obstacle is thin enough for a heavy rifle bullet to exit into open air.
+     * Supports both solid block maps (marching out of AABBs) and OBJ triangle meshes (back-face probe).
+     */
+    fun findPenetrationExit(
+        entry: WorldRayHit,
+        dx: Float, dy: Float, dz: Float,
+        maxThickness: Float,
+        blocks: List<MapBlock>,
+        objMesh: ObjMapMesh? = null
+    ): PenetrationExit? {
+        if (maxThickness <= 0.05f) return null
+        if (objMesh != null) {
+            val probeStartOffset = 0.04f
+            val backHit = raycastObjMesh(
+                entry.hitX + dx * probeStartOffset,
+                entry.hitY + dy * probeStartOffset,
+                entry.hitZ + dz * probeStartOffset,
+                dx, dy, dz,
+                maxThickness + 0.08f,
+                objMesh
+            ) ?: return null
+            val thickness = probeStartOffset + backHit.distance
+            if (thickness > maxThickness) return null
+            val exitOffset = 0.05f
+            return PenetrationExit(
+                exitX = backHit.hitX + dx * exitOffset,
+                exitY = backHit.hitY + dy * exitOffset,
+                exitZ = backHit.hitZ + dz * exitOffset,
+                thickness = thickness
+            )
+        }
+
+        val step = 0.06f
+        var d = 0.08f
+        while (d <= maxThickness + 0.08f) {
+            val px = entry.hitX + dx * d
+            val py = entry.hitY + dy * d
+            val pz = entry.hitZ + dz * d
+            if (!isPointInsideSolidBlock(px, py, pz, blocks)) {
+                return PenetrationExit(
+                    exitX = px,
+                    exitY = py,
+                    exitZ = pz,
+                    thickness = d
+                )
+            }
+            d += step
+        }
+        return null
+    }
+
     private fun raycastObjMesh(
         ox: Float, oy: Float, oz: Float,
         dx: Float, dy: Float, dz: Float,

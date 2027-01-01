@@ -1130,10 +1130,43 @@ class GameEngine(
                 applyDamage(shooter, charHit.combatant, weapon.type.damage, weapon.type.armorPenetration, charHit.zone, weapon.type.shortCode)
                 spawnHitParticles(endX, endY, endZ, 0.9f, 0.08f, 0.14f, 7)
             } else if (worldHit != null) {
-                endX = worldHit.hitX
-                endY = worldHit.hitY
-                endZ = worldHit.hitZ
-                spawnHitParticles(endX, endY, endZ, 1.0f, 0.78f, 0.35f, 4)
+                spawnHitParticles(worldHit.hitX, worldHit.hitY, worldHit.hitZ, 1.0f, 0.78f, 0.35f, 4)
+                val maxPenThickness = weapon.type.wallPenetrationMaxThickness
+                val exit = if (maxPenThickness > 0f) {
+                    PhysicsAndRaycast.findPenetrationExit(worldHit, rx, ry, rz, maxPenThickness, mapData.blocks, mapData.objMesh)
+                } else null
+                if (exit != null) {
+                    val remaining = (90f - worldHit.distance - exit.thickness - 0.05f).coerceAtLeast(1f)
+                    spawnHitParticles(exit.exitX, exit.exitY, exit.exitZ, 0.92f, 0.80f, 0.56f, 3)
+                    val postWorldHit = PhysicsAndRaycast.raycastWorld(
+                        exit.exitX, exit.exitY, exit.exitZ, rx, ry, rz, remaining, mapData.blocks, mapData.objMesh
+                    )
+                    val postMaxDist = postWorldHit?.distance ?: remaining
+                    val postCharHit = PhysicsAndRaycast.raycastCombatants(
+                        exit.exitX, exit.exitY, exit.exitZ, rx, ry, rz, postMaxDist, shooter.id, combatants
+                    )
+                    if (postCharHit != null && postCharHit.combatant.team != shooter.team) {
+                        endX = postCharHit.hitX
+                        endY = postCharHit.hitY
+                        endZ = postCharHit.hitZ
+                        val penDmg = (weapon.type.damage * weapon.type.wallPenetrationDamageMult).toInt().coerceAtLeast(1)
+                        applyDamage(shooter, postCharHit.combatant, penDmg, weapon.type.armorPenetration * 0.9f, postCharHit.zone, weapon.type.shortCode)
+                        spawnHitParticles(endX, endY, endZ, 0.9f, 0.08f, 0.14f, 6)
+                    } else if (postWorldHit != null) {
+                        endX = postWorldHit.hitX
+                        endY = postWorldHit.hitY
+                        endZ = postWorldHit.hitZ
+                        spawnHitParticles(endX, endY, endZ, 1.0f, 0.78f, 0.35f, 3)
+                    } else {
+                        endX = exit.exitX + rx * 45f
+                        endY = exit.exitY + ry * 45f
+                        endZ = exit.exitZ + rz * 45f
+                    }
+                } else {
+                    endX = worldHit.hitX
+                    endY = worldHit.hitY
+                    endZ = worldHit.hitZ
+                }
             } else {
                 endX = ox + rx * 65f
                 endY = oy + ry * 65f
@@ -1311,8 +1344,8 @@ class GameEngine(
         }
 
         val yawRad = Math.toRadians(shooter.yawDeg.toDouble())
-        val pitchRad = Math.toRadians((shooter.pitchDeg + 14f).coerceIn(-75f, 80f).toDouble())
-        val speed = 13.8f
+        val pitchRad = Math.toRadians((shooter.pitchDeg + 18f).coerceIn(-75f, 80f).toDouble())
+        val speed = 19.5f
         grenades.add(
             GrenadeEntity(
                 id = nextGrenadeId++,
@@ -1325,7 +1358,7 @@ class GameEngine(
                 vx = (sin(yawRad) * cos(pitchRad) * speed).toFloat(),
                 vy = (sin(pitchRad) * speed).toFloat(),
                 vz = (cos(yawRad) * cos(pitchRad) * speed).toFloat(),
-                fuseSec = if (actualType == WeaponType.SMOKE_GRENADE) 1.45f else 1.65f
+                fuseSec = if (actualType == WeaponType.SMOKE_GRENADE) 1.80f else 1.95f
             )
         )
     }

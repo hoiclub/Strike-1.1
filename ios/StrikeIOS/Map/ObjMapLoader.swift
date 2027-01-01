@@ -347,7 +347,7 @@ enum ObjMapLoader {
                         matCode = 6; r = 1.0; g = 0.98; b = 0.94
                     } else if objKind == objWall && isLampFuncWall[oid] {
                         let isBracket = (dy < 0.16 && (dx > 0.3 || dz > 0.3))
-                        if isBracket { matCode = 9; r = 0.28; g = 0.30; b = 0.33 }
+                        if isBracket { matCode = 5; r = 0.24; g = 0.26; b = 0.29 }
                         else { matCode = 15; r = 1.0; g = 0.98; b = 0.92 }
                     } else {
                         // 5. Walkable upper area checks

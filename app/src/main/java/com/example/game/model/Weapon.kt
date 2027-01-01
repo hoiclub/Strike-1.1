@@ -593,6 +593,32 @@ enum class WeaponType(
         moveSpeedMult = 1.06f
     );
 
+    /** Max thin obstacle thickness (meters) a bullet from this heavy rifle can pierce. */
+    val wallPenetrationMaxThickness: Float
+        get() = when (this) {
+            AWP -> 0.90f
+            M249 -> 0.65f
+            SCOUT -> 0.60f
+            AK47 -> 0.55f
+            SG552, AUG -> 0.48f
+            M4A1 -> 0.45f
+            GALIL, FAMAS -> 0.36f
+            else -> 0f
+        }
+
+    /** Damage fraction retained after penetrating a thin obstacle. */
+    val wallPenetrationDamageMult: Float
+        get() = when (this) {
+            AWP -> 0.75f
+            SCOUT -> 0.64f
+            M249 -> 0.62f
+            AK47 -> 0.60f
+            SG552, AUG -> 0.56f
+            M4A1 -> 0.54f
+            GALIL, FAMAS -> 0.48f
+            else -> 0f
+        }
+
     fun isAvailableFor(team: Team, isDeathmatch: Boolean): Boolean {
         if (isDeathmatch) return true
         return when (teamRestriction) {

@@ -1681,17 +1681,19 @@ object TextureAtlasBuilder {
                 addPixelNoise(canvas, paint, size, 2, 1300, 11, rnd)
             }
 
-            // 9: Wrought Iron Railings & Window Lattices
+            // 9: Wrought Iron Railings & Window Lattices (transparent open gaps between forged vertical bars)
             9 -> {
-                canvas.drawColor(Color.parseColor("#2E3338"))
-                for (x in 0 until size step 32) {
-                    paint.color = Color.parseColor("#4B525A")
-                    canvas.drawRect(x.toFloat(), 0f, (x + 10).toFloat(), size.toFloat(), paint)
+                bmp.eraseColor(Color.TRANSPARENT)
+                for (x in 0 until size step 16) {
+                    paint.color = Color.parseColor("#23282D")
+                    canvas.drawRect(x.toFloat(), 0f, (x + 1).toFloat(), size.toFloat(), paint)
+                    paint.color = Color.parseColor("#3A414A")
+                    canvas.drawRect((x + 1).toFloat(), 0f, (x + 4).toFloat(), size.toFloat(), paint)
+                    paint.color = Color.parseColor("#58616B")
+                    canvas.drawRect((x + 2).toFloat(), 0f, (x + 3).toFloat(), size.toFloat(), paint)
+                    paint.color = Color.parseColor("#262B31")
+                    canvas.drawRect((x + 4).toFloat(), 0f, (x + 5).toFloat(), size.toFloat(), paint)
                 }
-                paint.color = Color.parseColor("#3C4248")
-                canvas.drawRect(0f, 0f, size.toFloat(), 14f, paint)
-                canvas.drawRect(0f, (size - 14).toFloat(), size.toFloat(), size.toFloat(), paint)
-                addPixelNoise(canvas, paint, size, 2, 800, 10, rnd)
             }
 
             // 15: Decorative Iron Sconce / Hanging Lantern with Luminous Warm Amber-Gold Frosted Glass

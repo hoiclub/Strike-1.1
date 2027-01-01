@@ -281,6 +281,7 @@ struct GameSceneView: UIViewRepresentable {
                 mat.diffuse.wrapT = isClampedDecal ? .clamp : .repeat
                 mat.isDoubleSided = true
 
+                let node = SCNNode(geometry: geo)
                 if batch.matCode == 15 {
                     mat.emission.contents = img
                     mat.emission.intensity = 1.15
@@ -290,10 +291,17 @@ struct GameSceneView: UIViewRepresentable {
                     mat.emission.intensity = 0.24
                 } else if batch.matCode == 0 {
                     mat.shaderModifiers = [.surface: Self.italyMasonrySurfaceModifier]
+                } else if batch.matCode == 9 {
+                    // True open gaps between wrought-iron bars rendered after opaque map & characters
+                    mat.transparencyMode = .aOne
+                    mat.diffuse.mipFilter = .nearest
+                    mat.diffuse.minificationFilter = .nearest
+                    mat.diffuse.magnificationFilter = .nearest
+                    mat.writesToDepthBuffer = false
+                    node.renderingOrder = 5
                 }
 
                 geo.materials = [mat]
-                let node = SCNNode(geometry: geo)
                 mapNode.addChildNode(node)
             }
             scene.rootNode.addChildNode(mapNode)

@@ -611,6 +611,10 @@ class GameRenderer(
 
                     vec3 matAlbedo = texel.rgb * vVertexColor.rgb * uColor.rgb;
                     float matKind = vVertexColor.a;
+                    // Alpha-cutout wrought-iron railings & grilles (MAT_IRON = 0.9) so gaps are truly open
+                    if (abs(matKind - 0.9) < 0.04 && texel.a < 0.45) {
+                        discard;
+                    }
                     // CS 1.6 rough stone masonry wainscot + limestone cornice molding along lower wall perimeter
                     if (abs(matKind) < 0.06 && abs(n.y) < 0.35) {
                         float ctToMid = clamp((32.51 - vViewPos.z) / 14.63, 0.0, 1.0) * 2.24;

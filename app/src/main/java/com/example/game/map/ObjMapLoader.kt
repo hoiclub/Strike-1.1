@@ -879,11 +879,11 @@ object ObjMapLoader {
                     return lb
                 }
             }
-            // Long A wall sconce support bracket & Market stairwell arm -> dark wrought iron
+            // Long A wall sconce support bracket & Market stairwell arm -> solid dark wrought iron
             if ((mx in 17.45f..17.70f && my in 4.85f..5.16f && mz in -16.48f..-16.03f && maxOf(dx, dy, dz) <= 0.50f) ||
                 (mx in -16.68f..-16.29f && my in 7.34f..7.95f && mz in 4.30f..4.69f && maxOf(dx, dy, dz) <= 0.85f)
             ) {
-                setColor(out, 1.0f, 1.0f, 1.0f, MAT_IRON)
+                setColor(out, 0.24f, 0.26f, 0.29f, MAT_STONE_PLINTH)
                 return null
             }
             // Wrought-iron ceiling/wall housing directly backing a func_wall light strip
@@ -894,7 +894,7 @@ object ObjMapLoader {
                         my in (lb.y0 - 0.12f)..(lb.y1 + 0.45f) &&
                         mz in (lb.z0 - 0.16f)..(lb.z1 + 0.16f)
                     ) {
-                        setColor(out, 1.0f, 1.0f, 1.0f, MAT_IRON)
+                        setColor(out, 0.24f, 0.26f, 0.29f, MAT_STONE_PLINTH)
                         return null
                     }
                 }

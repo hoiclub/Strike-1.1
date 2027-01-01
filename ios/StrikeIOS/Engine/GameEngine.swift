@@ -700,9 +700,28 @@ final class GameEngine: ObservableObject {
                 spawnHitParticles(x: endX, y: endY, z: endZ, isBlood: true, count: spec.pellets > 1 ? 2 : 5)
                 applyDamage(attacker: shooter, victim: ch.combatant, baseDmg: Float(spec.damage), armorPen: spec.armorPenetration, zone: ch.zone, weaponCode: spec.shortCode, killReward: spec.killReward)
             } else if let wh = worldHit {
-                endX = wh.hitX; endY = wh.hitY; endZ = wh.hitZ
                 if spec.pellets == 1 || Int.random(in: 0..<3) == 0 {
-                    spawnHitParticles(x: endX, y: endY, z: endZ, isBlood: false, count: spec.pellets > 1 ? 2 : 4)
+                    spawnHitParticles(x: wh.hitX, y: wh.hitY, z: wh.hitZ, isBlood: false, count: spec.pellets > 1 ? 2 : 4)
+                }
+                let maxPen = inst.type.wallPenetrationMaxThickness
+                if maxPen > 0, let exit = PhysicsAndRaycast.findPenetrationExit(entry: wh, dx: dx, dy: dy, dz: dz, maxThickness: maxPen, map: mapData) {
+                    let remaining = max(1.0, maxRange - wh.distance - exit.thickness - 0.05)
+                    spawnHitParticles(x: exit.exitX, y: exit.exitY, z: exit.exitZ, isBlood: false, count: 3)
+                    let postWorldHit = PhysicsAndRaycast.raycastWorld(ox: exit.exitX, oy: exit.exitY, oz: exit.exitZ, dx: dx, dy: dy, dz: dz, maxDist: remaining, map: mapData)
+                    let postMaxDist = postWorldHit?.distance ?? remaining
+                    if let postChar = PhysicsAndRaycast.raycastCombatants(ox: exit.exitX, oy: exit.exitY, oz: exit.exitZ, dx: dx, dy: dy, dz: dz, maxDist: postMaxDist, ignoreId: shooter.id, ignoreTeam: shooter.team, combatants: combatants) {
+                        endX = postChar.hitX; endY = postChar.hitY; endZ = postChar.hitZ
+                        let penDmg = max(1.0, Float(spec.damage) * inst.type.wallPenetrationDamageMult)
+                        spawnHitParticles(x: endX, y: endY, z: endZ, isBlood: true, count: 5)
+                        applyDamage(attacker: shooter, victim: postChar.combatant, baseDmg: penDmg, armorPen: spec.armorPenetration * 0.9, zone: postChar.zone, weaponCode: spec.shortCode, killReward: spec.killReward)
+                    } else if let pwh = postWorldHit {
+                        endX = pwh.hitX; endY = pwh.hitY; endZ = pwh.hitZ
+                        spawnHitParticles(x: endX, y: endY, z: endZ, isBlood: false, count: 3)
+                    } else {
+                        endX = exit.exitX + dx * 45.0; endY = exit.exitY + dy * 45.0; endZ = exit.exitZ + dz * 45.0
+                    }
+                } else {
+                    endX = wh.hitX; endY = wh.hitY; endZ = wh.hitZ
                 }
             } else {
                 endX = ox + dx * maxRange; endY = oy + dy * maxRange; endZ = oz + dz * maxRange
@@ -830,11 +849,12 @@ final class GameEngine: ObservableObject {
 
         let yr = c.yawDeg * .pi / 180.0
         let pr = c.pitchDeg * .pi / 180.0
-        let spd: Float = 16.5
+        let spd: Float = 22.0
         let vx = sin(yr) * cos(pr) * spd
-        let vy = -sin(pr) * spd + 3.2
+        let vy = -sin(pr) * spd + 4.8
         let vz = -cos(yr) * cos(pr) * spd
-        grenades.append(GrenadeEntity(id: nextEntityId, ownerId: c.id, ownerTeam: c.team, type: type, x: c.x, y: c.y + c.eyeHeight() - 0.1, z: c.z, vx: vx, vy: vy, vz: vz, fuseSec: 1.6))
+        let fuse: Float = (type == .smokeGrenade) ? 1.80 : 1.95
+        grenades.append(GrenadeEntity(id: nextEntityId, ownerId: c.id, ownerTeam: c.team, type: type, x: c.x, y: c.y + c.eyeHeight() - 0.1, z: c.z, vx: vx, vy: vy, vz: vz, fuseSec: fuse))
         nextEntityId += 1
     }
 

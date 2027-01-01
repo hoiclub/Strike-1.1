@@ -492,8 +492,12 @@ enum ProceduralTextures {
     private static func renderObjMaterial(code: Int) -> UIImage {
         let size = 256
         let cgSize = CGSize(width: size, height: size)
-        return UIGraphicsImageRenderer(size: cgSize).image { ctx in
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        fmt.opaque = (code != 9)
+        return UIGraphicsImageRenderer(size: cgSize, format: fmt).image { ctx in
             let g = ctx.cgContext
+            if code == 9 { g.clear(CGRect(origin: .zero, size: cgSize)) }
             var rnd = DetRng(seed: code * 7919 + 1616)
 
             switch code {
@@ -907,16 +911,14 @@ enum ProceduralTextures {
                 g.fillEllipse(in: CGRect(x: 149, y: 148, width: 20, height: 20))
                 addPixelNoise(g, size: size, pixelSize: 2, count: 1300, amplitude: 11, rnd: &rnd)
 
-            case 9: // Wrought Iron Railings
-                hex(0x2E3338).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
-                hex(0x4B525A).setFill()
-                for x in stride(from: 0, to: size, by: 32) {
-                    g.fill(CGRect(x: x, y: 0, width: 10, height: size))
+            case 9: // Wrought Iron Railings (transparent open gaps between forged vertical bars)
+                g.clear(CGRect(origin: .zero, size: cgSize))
+                for x in stride(from: 0, to: size, by: 16) {
+                    hex(0x23282D).setFill(); g.fill(CGRect(x: x, y: 0, width: 1, height: size))
+                    hex(0x3A414A).setFill(); g.fill(CGRect(x: x + 1, y: 0, width: 3, height: size))
+                    hex(0x58616B).setFill(); g.fill(CGRect(x: x + 2, y: 0, width: 1, height: size))
+                    hex(0x262B31).setFill(); g.fill(CGRect(x: x + 4, y: 0, width: 1, height: size))
                 }
-                hex(0x3C4248).setFill()
-                g.fill(CGRect(x: 0, y: 0, width: size, height: 14))
-                g.fill(CGRect(x: 0, y: size - 14, width: size, height: 14))
-                addPixelNoise(g, size: size, pixelSize: 2, count: 800, amplitude: 10, rnd: &rnd)
 
             case 15: // Luminous Warm Amber-Gold Frosted Glass Lantern
                 hex(0x2B241E).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))

@@ -168,6 +168,34 @@ enum WeaponType: Int, CaseIterable, Codable, Identifiable {
     var scopeFov2: Float { spec.scopeFov2 }
     var hasSilencer: Bool { spec.hasSilencer }
     var reloadTimeSec: Float { spec.reloadTimeSec }
+
+    /// Max thin obstacle thickness (meters) a bullet from this heavy rifle can pierce.
+    var wallPenetrationMaxThickness: Float {
+        switch self {
+        case .awp: return 0.90
+        case .m249: return 0.65
+        case .scout: return 0.60
+        case .ak47: return 0.55
+        case .sg552, .aug: return 0.48
+        case .m4a1: return 0.45
+        case .galil, .famas: return 0.36
+        default: return 0
+        }
+    }
+
+    /// Damage fraction retained after penetrating a thin obstacle.
+    var wallPenetrationDamageMult: Float {
+        switch self {
+        case .awp: return 0.75
+        case .scout: return 0.64
+        case .m249: return 0.62
+        case .ak47: return 0.60
+        case .sg552, .aug: return 0.56
+        case .m4a1: return 0.54
+        case .galil, .famas: return 0.48
+        default: return 0
+        }
+    }
 }
 
 final class WeaponInstance {

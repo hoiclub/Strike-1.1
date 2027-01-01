@@ -288,6 +288,65 @@ enum PhysicsAndRaycast {
         return bestHit
     }
 
+    struct PenetrationExit {
+        let exitX: Float
+        let exitY: Float
+        let exitZ: Float
+        let thickness: Float
+    }
+
+    private static func isPointInsideSolidBlock(_ x: Float, _ y: Float, _ z: Float, _ blocks: [MapBlock]) -> Bool {
+        for b in blocks where b.solid {
+            if x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && z > b.minZ && z < b.maxZ {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Checks if the hit obstacle is thin enough for a heavy rifle bullet to exit into open air.
+    static func findPenetrationExit(
+        entry: WorldRayHit,
+        dx: Float, dy: Float, dz: Float,
+        maxThickness: Float,
+        map: GameMapData
+    ) -> PenetrationExit? {
+        if maxThickness <= 0.05 { return nil }
+        if map.objMesh != nil {
+            let probeStartOffset: Float = 0.04
+            guard let backHit = raycastWorld(
+                ox: entry.hitX + dx * probeStartOffset,
+                oy: entry.hitY + dy * probeStartOffset,
+                oz: entry.hitZ + dz * probeStartOffset,
+                dx: dx, dy: dy, dz: dz,
+                maxDist: maxThickness + 0.08,
+                map: map
+            ) else { return nil }
+            let thickness = probeStartOffset + backHit.distance
+            if thickness > maxThickness { return nil }
+            let exitOffset: Float = 0.05
+            return PenetrationExit(
+                exitX: backHit.hitX + dx * exitOffset,
+                exitY: backHit.hitY + dy * exitOffset,
+                exitZ: backHit.hitZ + dz * exitOffset,
+                thickness: thickness
+            )
+        }
+
+        let step: Float = 0.06
+        var d: Float = 0.08
+        while d <= maxThickness + 0.08 {
+            let px = entry.hitX + dx * d
+            let py = entry.hitY + dy * d
+            let pz = entry.hitZ + dz * d
+            if !isPointInsideSolidBlock(px, py, pz, map.blocks) {
+                return PenetrationExit(exitX: px, exitY: py, exitZ: pz, thickness: d)
+            }
+            d += step
+        }
+        return nil
+    }
+
     static func raycastCombatants(
         ox: Float, oy: Float, oz: Float,
         dx: Float, dy: Float, dz: Float,
