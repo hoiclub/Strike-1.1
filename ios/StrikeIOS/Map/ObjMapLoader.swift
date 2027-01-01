@@ -422,35 +422,35 @@ enum ObjMapLoader {
                                     if (mz >= 32.5 && y0 >= -0.25 && y0 <= 0.75 && y1 <= 1.45) || (mx <= -18 && mz <= -38 && my < 5.6) {
                                         matCode = 5; r = 1.0; g = 1.0; b = 1.0
                                     } else {
-                                        // 11. Varied Mediterranean Stucco House Facades
+                                        // 11. Varied Mediterranean Stucco House Facades (strong classic CS 1.6 cs_italy color separation)
                                         matCode = 0
                                         let facadeShift: Float = (((Int(floor(mx / 16)) + Int(floor(mz / 16))) & 1) == 1 ? 0.015 : -0.015)
                                         if mx >= 12 && mz <= -46 {
-                                            r = 0.94 + facadeShift; g = 0.72; b = 0.59
+                                            r = 0.96 + facadeShift; g = 0.67; b = 0.52
                                         } else if mx >= -18 && mx <= 12 && mz <= -46 {
-                                            r = 0.99; g = 0.92 + facadeShift; b = 0.77
+                                            r = 0.99; g = 0.88 + facadeShift; b = 0.66
                                         } else if mx < -18 && mz <= -46 {
-                                            r = 0.81; g = 0.86 + facadeShift; b = 0.74
+                                            r = 0.76; g = 0.85 + facadeShift; b = 0.70
                                         } else if mx < -18 && mz >= 34 {
-                                            r = 0.97; g = 0.87 + facadeShift; b = 0.67
+                                            r = 0.98; g = 0.79 + facadeShift; b = 0.55
                                         } else if mx >= -18 && mz >= 34 {
-                                            r = 0.97 + facadeShift; g = 0.91; b = 0.77
+                                            r = 0.94 + facadeShift; g = 0.93; b = 0.88
                                         } else if mx < -18 && mz >= -46 && mz <= 34 {
-                                            r = 0.95; g = 0.82 + facadeShift; b = 0.53
+                                            r = 0.96; g = 0.78 + facadeShift; b = 0.46
                                         } else if mx >= -18 && mx <= 4 && mz >= 20 && mz <= 34 {
                                             r = 0.97 + facadeShift; g = 0.93; b = 0.85
                                         } else if mx >= -18 && mx <= -5 && mz >= -14 && mz <= 20 {
-                                            r = 0.82; g = 0.86 + facadeShift; b = 0.75
+                                            r = 0.75; g = 0.84 + facadeShift; b = 0.72
                                         } else if mx >= 14.5 && mz >= -46 && mz <= 20 {
-                                            r = 0.95 + facadeShift; g = 0.78; b = 0.65
+                                            r = 0.96 + facadeShift; g = 0.71; b = 0.57
                                         } else if mx >= -5 && mx <= 14.5 && mz >= -14 && mz <= 22 {
-                                            r = 0.96; g = 0.77 + facadeShift; b = 0.64
+                                            r = 0.97; g = 0.72 + facadeShift; b = 0.56
                                         } else if mx >= -18 && mx <= -1 && mz >= -46 && mz <= -14 {
-                                            r = 0.95 + facadeShift; g = 0.83; b = 0.55
+                                            r = 0.96 + facadeShift; g = 0.80; b = 0.48
                                         } else if mx >= 4 && mx <= 14.5 && mz >= 20 && mz <= 34 {
-                                            r = 0.96; g = 0.84 + facadeShift; b = 0.59
+                                            r = 0.98; g = 0.83 + facadeShift; b = 0.52
                                         } else {
-                                            r = 0.97; g = 0.91 + facadeShift; b = 0.78
+                                            r = 0.97; g = 0.90 + facadeShift; b = 0.74
                                         }
                                     }
                                 }

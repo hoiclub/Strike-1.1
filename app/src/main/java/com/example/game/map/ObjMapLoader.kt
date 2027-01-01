@@ -1055,48 +1055,48 @@ object ObjMapLoader {
             return null
         }
 
-        // 11. Varied Mediterranean Stucco House Facades (CT & T walls calibrated to Images 4 & 5)
+        // 11. Varied Mediterranean Stucco House Facades (strong classic CS 1.6 cs_italy color separation)
         val facadeShift = (((floor(mx / 16f) + floor(mz / 16f)).toInt() and 1) * 0.03f) - 0.015f
         when {
-            // Hostage House: Dusty Venetian salmon-terracotta plaster
+            // Hostage House: Venetian terracotta-salmon plaster
             mx >= 12f && mz <= -46f ->
-                setColor(out, 0.94f + facadeShift, 0.72f, 0.59f, MAT_STUCCO)
-            // T-Spawn Arch & Center Terrace (Image 5): Bright sunlit warm limestone cream
+                setColor(out, 0.96f + facadeShift, 0.67f, 0.52f, MAT_STUCCO)
+            // T-Spawn Arch & Center Terrace: Warm golden-ochre
             mx in -18f..12f && mz <= -46f ->
-                setColor(out, 0.99f, 0.92f + facadeShift, 0.77f, MAT_STUCCO)
-            // West T-Alley buildings: Muted Mediterranean sage olive
+                setColor(out, 0.99f, 0.88f + facadeShift, 0.66f, MAT_STUCCO)
+            // West T-Alley buildings: Mediterranean sage-olive
             mx < -18f && mz <= -46f ->
-                setColor(out, 0.81f, 0.86f + facadeShift, 0.74f, MAT_STUCCO)
-            // CT Spawn West Courtyard House (Image 4 left): Sunlit Tuscan golden cream
+                setColor(out, 0.76f, 0.85f + facadeShift, 0.70f, MAT_STUCCO)
+            // CT Spawn West Courtyard House: Amber-apricot
             mx < -18f && mz >= 34f ->
-                setColor(out, 0.97f, 0.87f + facadeShift, 0.67f, MAT_STUCCO)
-            // CT Spawn Center & East Courtyard House (Image 4 center/right): Warm pale sandstone-ivory
+                setColor(out, 0.98f, 0.79f + facadeShift, 0.55f, MAT_STUCCO)
+            // CT Spawn Center & East Courtyard House: Cool ivory-limestone
             mx >= -18f && mz >= 34f ->
-                setColor(out, 0.97f + facadeShift, 0.91f, 0.77f, MAT_STUCCO)
-            // West Bridge & Apartments side: Tuscan mustard ochre
+                setColor(out, 0.94f + facadeShift, 0.93f, 0.88f, MAT_STUCCO)
+            // West Bridge & Apartments side: Tuscan marigold-ochre
             mx < -18f && mz in -46f..34f ->
-                setColor(out, 0.95f, 0.82f + facadeShift, 0.53f, MAT_STUCCO)
-            // Mid-Arch CT Connector House: Crisp sunlit ivory limestone
+                setColor(out, 0.96f, 0.78f + facadeShift, 0.46f, MAT_STUCCO)
+            // Mid-Arch CT Connector House: Crisp sunlit ivory
             mx in -18f..4f && mz in 20f..34f ->
                 setColor(out, 0.97f + facadeShift, 0.93f, 0.85f, MAT_STUCCO)
-            // Market West Square House: Mediterranean olive-sage stone plaster
+            // Market West Square House: Seafoam-sage
             mx in -18f..-5f && mz in -14f..20f ->
-                setColor(out, 0.82f, 0.86f + facadeShift, 0.75f, MAT_STUCCO)
-            // Long A Corridor & Long East Alley Houses: Unified sunbaked sandstone peach (prevents split at Long A arch!)
+                setColor(out, 0.75f, 0.84f + facadeShift, 0.72f, MAT_STUCCO)
+            // Long A Corridor & Long East Alley Houses: Dusty rose-terracotta
             mx >= 14.5f && mz in -46f..20f ->
-                setColor(out, 0.95f + facadeShift, 0.78f, 0.65f, MAT_STUCCO)
-            // Market East Shopfronts: Warm Venetian peach-apricot
+                setColor(out, 0.96f + facadeShift, 0.71f, 0.57f, MAT_STUCCO)
+            // Market East Shopfronts: Warm coral-peach
             mx in -5f..14.5f && mz in -14f..22f ->
-                setColor(out, 0.96f, 0.77f + facadeShift, 0.64f, MAT_STUCCO)
-            // Mid-Left Courtyard Houses: Mustard ochre plaster
+                setColor(out, 0.97f, 0.72f + facadeShift, 0.56f, MAT_STUCCO)
+            // Mid-Left Courtyard Houses: Warm golden ochre
             mx in -18f..-1f && mz in -46f..-14f ->
-                setColor(out, 0.95f + facadeShift, 0.83f, 0.55f, MAT_STUCCO)
-            // CT Mid East Corner House: Warm golden ochre
+                setColor(out, 0.96f + facadeShift, 0.80f, 0.48f, MAT_STUCCO)
+            // CT Mid East Corner House: Bright honey
             mx >= 4f && mz in 20f..34f ->
-                setColor(out, 0.96f, 0.84f + facadeShift, 0.59f, MAT_STUCCO)
-            // Mid-Right & Mid Plaza Houses: Sunlit ivory-cream plaster
+                setColor(out, 0.98f, 0.83f + facadeShift, 0.52f, MAT_STUCCO)
+            // Mid-Right & Mid Plaza Houses: Warm limestone cream
             else ->
-                setColor(out, 0.97f, 0.91f + facadeShift, 0.78f, MAT_STUCCO)
+                setColor(out, 0.97f, 0.90f + facadeShift, 0.74f, MAT_STUCCO)
         }
         return null
     }

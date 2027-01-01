@@ -1115,43 +1115,58 @@ object TextureAtlasBuilder {
         val rnd = Random(matCode * 7919 + 1616)
 
         when (matCode) {
-            // 4: Outdoor Cobblestone Street & Plaza (#7A7D7D / #636666 with #454747 dark mortar)
+            // 4: Outdoor Rounded River-Cobblestone Street & Plaza (authentic multi-tone CS 1.6 cs_italy cobbles)
             4 -> {
-                canvas.drawColor(Color.parseColor("#454747"))
-                val rows = 8
-                val cols = 4
-                val stoneH = size / rows // 32
-                val stoneW = size / cols // 64
+                canvas.drawColor(Color.parseColor("#2D2721"))
+                val cobblePalette = intArrayOf(
+                    0x7A7D80, 0x8E7F6D, 0x9B9183, 0x685C50,
+                    0xA8A194, 0x58524B, 0x7F766B, 0x858A8C
+                )
+                val rows = 10
+                val cols = 6
+                val cellH = size.toFloat() / rows
+                val cellW = size.toFloat() / cols
+                val aaPaint = Paint(Paint.ANTI_ALIAS_FLAG)
                 for (r in 0 until rows) {
-                    val shift = if (r % 2 == 0) 0 else stoneW / 2
+                    val shift = if (r % 2 == 0) 0f else cellW * 0.5f
                     for (c in -1..cols) {
-                        val x0 = c * stoneW + shift + 2
-                        val y0 = r * stoneH + 2
-                        val x1 = (c + 1) * stoneW + shift - 2
-                        val y1 = (r + 1) * stoneH - 2
-                        val isLight = ((r * 3 + c + 4) and 1) == 0
-                        val baseHex = if (isLight) 0x7A7D7D else 0x636666
-                        val jitter = rnd.nextInt(-8, 9)
-                        val br = ((baseHex ushr 16) and 0xFF) + jitter
-                        val bg = ((baseHex ushr 8) and 0xFF) + jitter
-                        val bb = (baseHex and 0xFF) + jitter
-                        paint.color = rgb(br, bg, bb)
-                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
-                        // Retro 2px top-left bevel highlight & bottom-right shadow
-                        paint.color = rgb(br + 16, bg + 16, bb + 16)
-                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), (y0 + 2).toFloat(), paint)
-                        canvas.drawRect(x0.toFloat(), y0.toFloat(), (x0 + 2).toFloat(), y1.toFloat(), paint)
-                        paint.color = rgb(br - 18, bg - 18, bb - 18)
-                        canvas.drawRect(x0.toFloat(), (y1 - 2).toFloat(), x1.toFloat(), y1.toFloat(), paint)
-                        canvas.drawRect((x1 - 2).toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                        val cx = c * cellW + shift + cellW * 0.5f + rnd.nextInt(-3, 4)
+                        val cy = r * cellH + cellH * 0.5f + rnd.nextInt(-2, 3)
+                        val rx = cellW * (0.41f + rnd.nextFloat() * 0.07f)
+                        val ry = cellH * (0.39f + rnd.nextFloat() * 0.07f)
+                        val hex = cobblePalette[rnd.nextInt(cobblePalette.size)]
+                        val j = rnd.nextInt(-10, 11)
+                        val br = ((hex ushr 16) and 0xFF) + j
+                        val bg = ((hex ushr 8) and 0xFF) + j
+                        val bb = (hex and 0xFF) + j
+                        for (ox in intArrayOf(0, -size, size)) {
+                            for (oy in intArrayOf(0, -size, size)) {
+                                val px = cx + ox
+                                val py = cy + oy
+                                if (px + rx < 0 || px - rx > size || py + ry < 0 || py - ry > size) continue
+                                // Soft dark mortar rim shadow
+                                aaPaint.color = rgb(br - 28, bg - 26, bb - 24)
+                                canvas.drawRoundRect(RectF(px - rx, py - ry + 1.5f, px + rx, py + ry + 1.5f), 7f, 7f, aaPaint)
+                                // Main rounded river stone
+                                aaPaint.color = rgb(br, bg, bb)
+                                canvas.drawRoundRect(RectF(px - rx, py - ry, px + rx, py + ry), 7f, 7f, aaPaint)
+                                // Sunlit dome highlight on upper-left crown
+                                aaPaint.color = rgb(br + 24, bg + 22, bb + 18)
+                                canvas.drawOval(RectF(px - rx * 0.68f, py - ry * 0.68f, px + rx * 0.34f, py + ry * 0.24f), aaPaint)
+                                // Cool lower-right bevel shade
+                                aaPaint.color = Color.argb(65, 38, 32, 26)
+                                canvas.drawOval(RectF(px - rx * 0.15f, py + ry * 0.15f, px + rx * 0.72f, py + ry * 0.76f), aaPaint)
+                            }
+                        }
                     }
                 }
-                addPixelNoise(canvas, paint, size, 2, 1600, 14, rnd)
+                addPixelNoise(canvas, paint, size, 2, 1800, 13, rnd)
             }
 
-            // 1: Wine Cellar & Underground Tunnel Floor (brightened warm brown-gray brick for clear visibility)
+            // 1: Wine Cellar & Underground Tunnel Floor (rich weathered terracotta-umber brick)
             1 -> {
-                canvas.drawColor(Color.parseColor("#4D4036"))
+                canvas.drawColor(Color.parseColor("#3B2F26"))
+                val brickPalette = intArrayOf(0x926C53, 0x7D5B47, 0xA37C60, 0x6B5040)
                 val rows = 8
                 val cols = 4
                 val brickH = size / rows
@@ -1163,24 +1178,31 @@ object TextureAtlasBuilder {
                         val y0 = r * brickH + 2
                         val x1 = (c + 1) * brickW + shift - 2
                         val y1 = (r + 1) * brickH - 2
+                        val hex = brickPalette[rnd.nextInt(brickPalette.size)]
                         val j = rnd.nextInt(-10, 11)
-                        paint.color = rgb(0x80 + j, 0x6E + j, 0x5E + j)
+                        val br = ((hex ushr 16) and 0xFF) + j
+                        val bg = ((hex ushr 8) and 0xFF) + j
+                        val bb = (hex and 0xFF) + j
+                        paint.color = rgb(br, bg, bb)
                         canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
-                        paint.color = rgb(0x6D + j, 0x5C + j, 0x4E + j)
+                        paint.color = rgb(br + 18, bg + 14, bb + 10)
+                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), (y0 + 2).toFloat(), paint)
+                        paint.color = rgb(br - 22, bg - 18, bb - 14)
                         canvas.drawRect(x0.toFloat(), (y1 - 3).toFloat(), x1.toFloat(), y1.toFloat(), paint)
                     }
                 }
-                addPixelNoise(canvas, paint, size, 2, 1800, 14, rnd)
+                addPixelNoise(canvas, paint, size, 2, 1800, 15, rnd)
             }
 
-            // 10: Weathered Amber-Ochre Stone & Timber Stairs (matched to Image 5 cs_italy stairs)
+            // 10: Weathered Amber-Terracotta Flagstone & Dark Timber Stairs (matched to CS 1.6 cs_italy ref #1)
             10 -> {
-                canvas.drawColor(Color.parseColor("#3E3122"))
+                canvas.drawColor(Color.parseColor("#2B2118"))
                 val steps = 4
                 val stepH = size / steps // 64
                 val cols = 4
                 val treadW = size / cols
-                val stepTones = intArrayOf(0x9C7E54, 0x846844, 0xAA8B5F, 0x766143)
+                val stepTones = intArrayOf(0xB88446, 0xCC9E5E, 0x746945, 0xD1BC95, 0x9C7343)
+                val patchPaint = Paint(Paint.ANTI_ALIAS_FLAG)
                 for (s in 0 until steps) {
                     val yTop = s * stepH
                     val yBot = yTop + stepH
@@ -1188,90 +1210,130 @@ object TextureAtlasBuilder {
                     for (c in -1..cols) {
                         val x0 = c * treadW + shift + 2
                         val x1 = (c + 1) * treadW + shift - 2
-                        val hex = stepTones[(s + c + 8) % stepTones.size]
-                        val j = rnd.nextInt(-8, 9)
+                        val hex = stepTones[(s * 3 + c + 12) % stepTones.size]
+                        val j = rnd.nextInt(-10, 11)
                         val br = ((hex ushr 16) and 0xFF) + j
                         val bg = ((hex ushr 8) and 0xFF) + j
                         val bb = (hex and 0xFF) + j
                         paint.color = rgb(br, bg, bb)
-                        canvas.drawRect(x0.toFloat(), (yTop + 6).toFloat(), x1.toFloat(), (yBot - 2).toFloat(), paint)
-                        // Worn grain & moss patches along treads
-                        for (g in 0 until 6) {
-                            val gy = yTop + 10 + rnd.nextInt((stepH - 18).coerceAtLeast(4))
-                            paint.color = if (g % 2 == 0) Color.argb(65, 58, 48, 32) else Color.argb(45, 205, 178, 132)
-                            canvas.drawRect(x0.toFloat(), gy.toFloat(), x1.toFloat(), (gy + 3).toFloat(), paint)
+                        canvas.drawRect(x0.toFloat(), (yTop + 10).toFloat(), x1.toFloat(), (yBot - 2).toFloat(), paint)
+                        // Irregular mossy-amber & limestone wear blotches across treads
+                        for (g in 0 until 7) {
+                            val px = x0 + rnd.nextInt((x1 - x0 - 12).coerceAtLeast(4)).toFloat()
+                            val py = yTop + 12 + rnd.nextInt((stepH - 22).coerceAtLeast(4)).toFloat()
+                            patchPaint.color = when (g % 3) {
+                                0 -> Color.argb(95, 92, 82, 46)
+                                1 -> Color.argb(80, 224, 200, 152)
+                                else -> Color.argb(85, 168, 92, 42)
+                            }
+                            canvas.drawOval(RectF(px, py, px + 16 + rnd.nextInt(18), py + 8 + rnd.nextInt(10)), patchPaint)
                         }
-                        // Sunlit stair nose bevel
-                        paint.color = rgb(br + 24, bg + 20, bb + 14)
-                        canvas.drawRect(x0.toFloat(), (yTop + 5).toFloat(), x1.toFloat(), (yTop + 9).toFloat(), paint)
                     }
-                    // Dark step-riser shadow line
-                    paint.color = Color.parseColor("#35281B")
-                    canvas.drawRect(0f, yTop.toFloat(), size.toFloat(), (yTop + 5).toFloat(), paint)
+                    // Thick dark weathered walnut-timber stair nosing & shadow riser
+                    paint.color = Color.parseColor("#2A1F16")
+                    canvas.drawRect(0f, yTop.toFloat(), size.toFloat(), (yTop + 3).toFloat(), paint)
+                    paint.color = Color.parseColor("#4C3929")
+                    canvas.drawRect(0f, (yTop + 3).toFloat(), size.toFloat(), (yTop + 10).toFloat(), paint)
+                    paint.color = Color.parseColor("#775D45")
+                    canvas.drawRect(0f, (yTop + 3).toFloat(), size.toFloat(), (yTop + 5).toFloat(), paint)
                 }
-                addPixelNoise(canvas, paint, size, 2, 1600, 14, rnd)
+                addPixelNoise(canvas, paint, size, 2, 1800, 14, rnd)
             }
 
-            // 0: Light sunlit Italian limestone stucco base so per-building vertex tints stay vibrant
+            // 0: Organic Troweled Italian Stucco Plaster (neutral warm ivory so building vertex tints shine vividly)
             0 -> {
-                canvas.drawColor(Color.parseColor("#F0E8D8"))
-                // Mottled #DFD3BF plaster patches wrapping seamlessly
-                for (i in 0 until 280) {
-                    val px = rnd.nextInt(size)
-                    val py = rnd.nextInt(size)
-                    val pw = 6 + rnd.nextInt(22)
-                    val ph = 6 + rnd.nextInt(18)
-                    val shift = rnd.nextInt(-6, 7)
-                    paint.color = if (i % 3 == 0) {
-                        Color.argb(105, (0xF2 + shift).coerceIn(0, 255), (0xEA + shift).coerceIn(0, 255), (0xDA + shift).coerceIn(0, 255))
-                    } else {
-                        Color.argb(115, (0xDF + shift).coerceIn(0, 255), (0xD3 + shift).coerceIn(0, 255), (0xBF + shift).coerceIn(0, 255))
+                canvas.drawColor(Color.parseColor("#EFE4CE"))
+                val plasterPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                for (i in 0 until 220) {
+                    val px = rnd.nextInt(size).toFloat()
+                    val py = rnd.nextInt(size).toFloat()
+                    val pw = 12f + rnd.nextInt(34)
+                    val ph = 10f + rnd.nextInt(26)
+                    val shift = rnd.nextInt(-8, 9)
+                    plasterPaint.color = when (i % 4) {
+                        0 -> Color.argb(92, (0xF8 + shift).coerceIn(0, 255), (0xF0 + shift).coerceIn(0, 255), (0xE0 + shift).coerceIn(0, 255))
+                        1 -> Color.argb(88, (0xE2 + shift).coerceIn(0, 255), (0xD4 + shift).coerceIn(0, 255), (0xBC + shift).coerceIn(0, 255))
+                        2 -> Color.argb(72, (0xCF + shift).coerceIn(0, 255), (0xBE + shift).coerceIn(0, 255), (0xA2 + shift).coerceIn(0, 255))
+                        else -> Color.argb(60, (0xD8 + shift).coerceIn(0, 255), (0xD3 + shift).coerceIn(0, 255), (0xC3 + shift).coerceIn(0, 255))
                     }
                     for (ox in intArrayOf(0, -size, size)) {
                         for (oy in intArrayOf(0, -size, size)) {
                             val rx = px + ox
                             val ry = py + oy
                             if (rx + pw >= 0 && rx < size && ry + ph >= 0 && ry < size) {
-                                canvas.drawRect(rx.toFloat(), ry.toFloat(), (rx + pw).toFloat(), (ry + ph).toFloat(), paint)
+                                canvas.drawOval(RectF(rx, ry, rx + pw, ry + ph), plasterPaint)
                             }
                         }
                     }
                 }
-                // Subtle vertical rain/age streaks
-                for (i in 0 until 36) {
-                    val sx = rnd.nextInt(size).toFloat()
-                    val sy = rnd.nextInt(size).toFloat()
-                    val sh = 18f + rnd.nextInt(44)
-                    paint.color = Color.argb(32, 140, 128, 112)
-                    canvas.drawRect(sx, sy, sx + 3f, sy + sh, paint)
-                }
-                addPixelNoise(canvas, paint, size, 2, 2200, 13, rnd)
-            }
-
-            // 5: Ground-Level Brown-Gray Stone Plinth & Cellar Wall (brightened #80766F for tunnel readability)
-            5 -> {
-                canvas.drawColor(Color.parseColor("#544D48"))
-                val rows = 4
-                val rowH = size / rows // 64
-                for (r in 0 until rows) {
-                    val cols = if (r % 2 == 0) 4 else 3
-                    val blockW = size / cols
-                    val shift = if (r % 2 == 0) 0 else 28
-                    for (c in -1..cols) {
-                        val x0 = c * blockW + shift + 2
-                        val y0 = r * rowH + 2
-                        val x1 = (c + 1) * blockW + shift - 2
-                        val y1 = (r + 1) * rowH - 2
-                        val j = rnd.nextInt(-10, 11)
-                        paint.color = rgb(0x80 + j, 0x76 + j, 0x6F + j)
-                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
-                        paint.color = rgb(0x94 + j, 0x89 + j, 0x81 + j)
-                        canvas.drawRect(x0.toFloat(), y0.toFloat(), x1.toFloat(), (y0 + 3).toFloat(), paint)
-                        paint.color = rgb(0x63 + j, 0x5B + j, 0x55 + j)
-                        canvas.drawRect(x0.toFloat(), (y1 - 3).toFloat(), x1.toFloat(), y1.toFloat(), paint)
+                // Delicate plaster hairline cracks & weathered trowel marks (ref #1, #3, #4)
+                plasterPaint.style = Paint.Style.STROKE
+                plasterPaint.strokeWidth = 1.4f
+                plasterPaint.color = Color.argb(54, 118, 102, 82)
+                for (i in 0 until 8) {
+                    var cx = rnd.nextInt(size).toFloat()
+                    var cy = rnd.nextInt(size).toFloat()
+                    for (seg in 0 until 5) {
+                        val nx = cx + rnd.nextInt(-14, 15)
+                        val ny = cy + rnd.nextInt(4, 16)
+                        canvas.drawLine(cx, cy, nx, ny, plasterPaint)
+                        cx = nx
+                        cy = ny
                     }
                 }
-                addPixelNoise(canvas, paint, size, 2, 1800, 15, rnd)
+                // Subtle vertical rain/age streaks
+                for (i in 0 until 28) {
+                    val sx = rnd.nextInt(size).toFloat()
+                    val sy = rnd.nextInt(size).toFloat()
+                    val sh = 20f + rnd.nextInt(48)
+                    paint.color = Color.argb(26, 128, 112, 92)
+                    canvas.drawRect(sx, sy, sx + 3f, sy + sh, paint)
+                }
+                addPixelNoise(canvas, paint, size, 2, 2400, 12, rnd)
+            }
+
+            // 5: Rough Stacked Drystone Rubble Masonry (authentic CS 1.6 cs_italy foundation plinths, ref #1 & #5)
+            5 -> {
+                canvas.drawColor(Color.parseColor("#292420"))
+                val stonePalette = intArrayOf(
+                    0x9E9584, 0x7B7668, 0x968368, 0x5C564D,
+                    0x84817B, 0xB1A797, 0x6F665B, 0x8F8473
+                )
+                val rows = 6
+                val rowH = size / rows // 42
+                val stonePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                for (r in 0 until rows) {
+                    val yBase = r * rowH
+                    val yEnd = if (r == rows - 1) size else yBase + rowH
+                    var x = if (r % 2 == 0) 0 else -18
+                    while (x < size) {
+                        val w = 28 + rnd.nextInt(32)
+                        val hJitter = rnd.nextInt(-2, 3)
+                        val x0 = x + 2
+                        val x1 = x + w - 2
+                        val y0 = yBase + 2 + hJitter
+                        val y1 = yEnd - 2 - rnd.nextInt(0, 2)
+                        val hex = stonePalette[rnd.nextInt(stonePalette.size)]
+                        val j = rnd.nextInt(-10, 11)
+                        val br = ((hex ushr 16) and 0xFF) + j
+                        val bg = ((hex ushr 8) and 0xFF) + j
+                        val bb = (hex and 0xFF) + j
+                        // Irregular chiseled stone face
+                        stonePaint.color = rgb(br, bg, bb)
+                        canvas.drawRoundRect(RectF(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat()), 4f, 4f, stonePaint)
+                        // Top sunlit limestone bevel
+                        stonePaint.color = rgb(br + 24, bg + 22, bb + 18)
+                        canvas.drawRect((x0 + 2).toFloat(), y0.toFloat(), (x1 - 2).toFloat(), (y0 + 3).toFloat(), stonePaint)
+                        // Bottom undercut shadow
+                        stonePaint.color = rgb(br - 28, bg - 26, bb - 24)
+                        canvas.drawRect((x0 + 1).toFloat(), (y1 - 3).toFloat(), (x1 - 1).toFloat(), y1.toFloat(), stonePaint)
+                        // Internal stone facet variation
+                        paint.color = Color.argb(46, 55, 48, 38)
+                        canvas.drawRect((x0 + 5).toFloat(), (y0 + 8).toFloat(), (x1 - 6).toFloat(), (y0 + 11).toFloat(), paint)
+                        x += w
+                    }
+                }
+                addPixelNoise(canvas, paint, size, 2, 2200, 15, rnd)
             }
 
             // 6: Sunlit Natural Pine Wooden Crates (authentic golden-honey planks, outer mitered frame, Z-brace, knots & iron nails)
@@ -1434,27 +1496,29 @@ object TextureAtlasBuilder {
                 addPixelNoise(canvas, paint, size, 2, 1400, 10, rnd)
             }
 
-            // 2: Terracotta Sloped Roof Tiles (Image 3: sunlit Tuscan terracotta clay #C05137 / #A5402B)
+            // 2: Terracotta Sloped Roof Tiles (rich sun-baked Tuscan clay matched to refs #2, #3, #4)
             2 -> {
-                canvas.drawColor(Color.parseColor("#B84C33"))
+                canvas.drawColor(Color.parseColor("#C24E32"))
                 val courses = 4
                 val courseH = size / courses // 64
                 val barrelW = 32
                 for (row in 0 until courses) {
                     val y0 = row * courseH
                     for (x in 0 until size step 2) {
+                        val barrelIdx = x / barrelW
+                        val tileShift = ((row * 5 + barrelIdx * 7) % 15) - 7
                         val phase = ((x % barrelW).toFloat() / barrelW.toFloat()) * (Math.PI.toFloat() * 2f)
                         val wave = kotlin.math.sin(phase.toDouble()).toFloat()
-                        val shade = (wave * 26f).toInt()
+                        val shade = (wave * 30f).toInt()
                         val j = rnd.nextInt(-5, 6)
-                        paint.color = rgb(0xBC + shade + j, 0x52 + shade / 2 + j, 0x38 + shade / 3 + j)
+                        paint.color = rgb(0xC8 + shade + tileShift + j, 0x54 + shade / 2 + tileShift / 2 + j, 0x35 + shade / 3 + j)
                         canvas.drawRect(x.toFloat(), y0.toFloat(), (x + 2).toFloat(), (y0 + courseH).toFloat(), paint)
                     }
                     // Scalloped dark under-tile overlap shadow at bottom of each course
                     for (x in 0 until size step 2) {
                         val localX = (x % barrelW) - barrelW / 2
                         val archDrop = (6f * (1f - (localX * localX).toFloat() / ((barrelW / 2) * (barrelW / 2)))).toInt()
-                        paint.color = Color.parseColor("#6E281A")
+                        paint.color = Color.parseColor("#5B1D12")
                         canvas.drawRect(
                             x.toFloat(),
                             (y0 + courseH - 6 - archDrop).toFloat(),
@@ -1464,7 +1528,7 @@ object TextureAtlasBuilder {
                         )
                     }
                 }
-                addPixelNoise(canvas, paint, size, 2, 1400, 13, rnd)
+                addPixelNoise(canvas, paint, size, 2, 1500, 14, rnd)
             }
 
             // 3: Ceiling Timber / Plaster (brightened #786C61 so tunnel/cellar ceilings aren't black)
@@ -1507,28 +1571,27 @@ object TextureAtlasBuilder {
                 addPixelNoise(canvas, paint, size, 2, 1600, 10, rnd)
             }
 
-            // 11: Iconic Cobalt-Blue Market Tarpaulin Canopy (Image 3)
+            // 11: Iconic Cerulean-Cobalt Market Tarpaulin Canopy (matched to ref #4)
             11 -> {
-                canvas.drawColor(Color.parseColor("#2E56A6"))
+                canvas.drawColor(Color.parseColor("#325EB8"))
                 val panelW = 64
                 for (x in 0 until size step 2) {
                     val localX = (x % panelW).toFloat() / panelW.toFloat()
                     val fold = kotlin.math.sin((localX * Math.PI).toDouble()).toFloat()
-                    val lift = ((fold - 0.35f) * 28f).toInt()
+                    val lift = ((fold - 0.35f) * 32f).toInt()
                     val thread = if ((x / 2) % 2 == 0) 5 else -4
-                    paint.color = rgb(0x2F + lift / 2 + thread, 0x58 + lift + thread, 0xAB + lift + thread)
+                    paint.color = rgb(0x36 + lift / 2 + thread, 0x66 + lift + thread, 0xC4 + lift + thread)
                     canvas.drawRect(x.toFloat(), 0f, (x + 2).toFloat(), size.toFloat(), paint)
                 }
-                // Cross-woven canvas tarp texture & stitched seams
                 for (y in 0 until size step 4) {
-                    paint.color = Color.argb(28, 16, 30, 72)
+                    paint.color = Color.argb(26, 16, 30, 78)
                     canvas.drawRect(0f, y.toFloat(), size.toFloat(), (y + 2).toFloat(), paint)
                 }
-                paint.color = Color.argb(120, 22, 42, 92)
+                paint.color = Color.argb(120, 22, 42, 98)
                 for (sx in 0 until size step panelW) {
                     canvas.drawRect(sx.toFloat(), 0f, (sx + 3).toFloat(), size.toFloat(), paint)
                 }
-                paint.color = Color.argb(80, 118, 152, 224)
+                paint.color = Color.argb(92, 138, 174, 240)
                 canvas.drawRect(0f, 3f, size.toFloat(), 6f, paint)
                 addPixelNoise(canvas, paint, size, 2, 1600, 10, rnd)
             }
@@ -1681,17 +1744,17 @@ object TextureAtlasBuilder {
                 addPixelNoise(canvas, paint, size, 2, 1300, 11, rnd)
             }
 
-            // 9: Wrought Iron Railings & Window Lattices (transparent open gaps between forged vertical bars)
+            // 9: Warm Chestnut-Bronze Wrought-Iron Balcony Railings (open transparent gaps, matched to refs #1 & #5)
             9 -> {
                 bmp.eraseColor(Color.TRANSPARENT)
                 for (x in 0 until size step 16) {
-                    paint.color = Color.parseColor("#23282D")
+                    paint.color = Color.parseColor("#2A1810")
                     canvas.drawRect(x.toFloat(), 0f, (x + 1).toFloat(), size.toFloat(), paint)
-                    paint.color = Color.parseColor("#3A414A")
+                    paint.color = Color.parseColor("#56321D")
                     canvas.drawRect((x + 1).toFloat(), 0f, (x + 4).toFloat(), size.toFloat(), paint)
-                    paint.color = Color.parseColor("#58616B")
+                    paint.color = Color.parseColor("#7D4B2B")
                     canvas.drawRect((x + 2).toFloat(), 0f, (x + 3).toFloat(), size.toFloat(), paint)
-                    paint.color = Color.parseColor("#262B31")
+                    paint.color = Color.parseColor("#311C11")
                     canvas.drawRect((x + 4).toFloat(), 0f, (x + 5).toFloat(), size.toFloat(), paint)
                 }
             }

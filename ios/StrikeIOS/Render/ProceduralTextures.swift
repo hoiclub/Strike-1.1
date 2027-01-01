@@ -501,138 +501,159 @@ enum ProceduralTextures {
             var rnd = DetRng(seed: code * 7919 + 1616)
 
             switch code {
-            case 4: // Cobblestone Street & Plaza
-                hex(0x454747).setFill()
+            case 4: // Rounded River-Cobblestone Street & Plaza (CS 1.6 cs_italy)
+                hex(0x2D2721).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
-                let rows = 8, cols = 4
-                let stoneH = size / rows, stoneW = size / cols
+                let cobblePalette = [0x7A7D80, 0x8E7F6D, 0x9B9183, 0x685C50, 0xA8A194, 0x58524B, 0x7F766B, 0x858A8C]
+                let rows = 10, cols = 6
+                let cellH = CGFloat(size) / CGFloat(rows)
+                let cellW = CGFloat(size) / CGFloat(cols)
                 for r in 0..<rows {
-                    let shift = (r % 2 == 0) ? 0 : stoneW / 2
+                    let shift: CGFloat = (r % 2 == 0) ? 0 : cellW * 0.5
                     for c in -1...cols {
-                        let x0 = c * stoneW + shift + 2
-                        let y0 = r * stoneH + 2
-                        let x1 = (c + 1) * stoneW + shift - 2
-                        let y1 = (r + 1) * stoneH - 2
-                        let isLight = ((r * 3 + c + 4) & 1) == 0
-                        let baseHex = isLight ? 0x7A7D7D : 0x636666
-                        let j = rnd.nextRange(-8, 9)
-                        let br = ((baseHex >> 16) & 0xFF) + j
-                        let bg = ((baseHex >> 8) & 0xFF) + j
-                        let bb = (baseHex & 0xFF) + j
-                        rgb(br, bg, bb).setFill()
-                        g.fill(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0))
-                        rgb(br + 16, bg + 16, bb + 16).setFill()
-                        g.fill(CGRect(x: x0, y: y0, width: x1 - x0, height: 2))
-                        g.fill(CGRect(x: x0, y: y0, width: 2, height: y1 - y0))
-                        rgb(br - 18, bg - 18, bb - 18).setFill()
-                        g.fill(CGRect(x: x0, y: y1 - 2, width: x1 - x0, height: 2))
-                        g.fill(CGRect(x: x1 - 2, y: y0, width: 2, height: y1 - y0))
+                        let cx = CGFloat(c) * cellW + shift + cellW * 0.5 + CGFloat(rnd.nextRange(-3, 4))
+                        let cy = CGFloat(r) * cellH + cellH * 0.5 + CGFloat(rnd.nextRange(-2, 3))
+                        let rx = cellW * (0.41 + CGFloat(rnd.nextFloat()) * 0.07)
+                        let ry = cellH * (0.39 + CGFloat(rnd.nextFloat()) * 0.07)
+                        let hx = cobblePalette[rnd.nextInt(cobblePalette.count)]
+                        let j = rnd.nextRange(-10, 11)
+                        let br = ((hx >> 16) & 0xFF) + j, bg = ((hx >> 8) & 0xFF) + j, bb = (hx & 0xFF) + j
+                        for ox in [0, -size, size] {
+                            for oy in [0, -size, size] {
+                                let px = cx + CGFloat(ox), py = cy + CGFloat(oy)
+                                if px + rx < 0 || px - rx > CGFloat(size) || py + ry < 0 || py - ry > CGFloat(size) { continue }
+                                rgb(br - 28, bg - 26, bb - 24).setFill()
+                                UIBezierPath(roundedRect: CGRect(x: px - rx, y: py - ry + 1.5, width: rx * 2, height: ry * 2), cornerRadius: 7).fill()
+                                rgb(br, bg, bb).setFill()
+                                UIBezierPath(roundedRect: CGRect(x: px - rx, y: py - ry, width: rx * 2, height: ry * 2), cornerRadius: 7).fill()
+                                rgb(br + 24, bg + 22, bb + 18).setFill()
+                                g.fillEllipse(in: CGRect(x: px - rx * 0.68, y: py - ry * 0.68, width: rx * 1.02, height: ry * 0.92))
+                                rgba(38, 32, 26, 65).setFill()
+                                g.fillEllipse(in: CGRect(x: px - rx * 0.15, y: py + ry * 0.15, width: rx * 0.87, height: ry * 0.61))
+                            }
+                        }
                     }
                 }
-                addPixelNoise(g, size: size, pixelSize: 2, count: 1600, amplitude: 14, rnd: &rnd)
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1800, amplitude: 13, rnd: &rnd)
 
-            case 1: // Wine Cellar Floor
-                hex(0x4D4036).setFill()
+            case 1: // Wine Cellar Floor (warm weathered terracotta-umber brick)
+                hex(0x3B2F26).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
+                let bPal = [0x926C53, 0x7D5B47, 0xA37C60, 0x6B5040]
                 let rows = 8, cols = 4
                 let brickH = size / rows, brickW = size / cols
                 for r in 0..<rows {
                     let shift = (r % 2 == 0) ? 0 : brickW / 2
                     for c in -1...cols {
-                        let x0 = c * brickW + shift + 2
-                        let y0 = r * brickH + 2
-                        let x1 = (c + 1) * brickW + shift - 2
-                        let y1 = (r + 1) * brickH - 2
-                        let j = rnd.nextRange(-10, 11)
-                        rgb(0x80 + j, 0x6E + j, 0x5E + j).setFill()
-                        g.fill(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0))
-                        rgb(0x6D + j, 0x5C + j, 0x4E + j).setFill()
-                        g.fill(CGRect(x: x0, y: y1 - 3, width: x1 - x0, height: 3))
+                        let x0 = c * brickW + shift + 2, y0 = r * brickH + 2
+                        let x1 = (c + 1) * brickW + shift - 2, y1 = (r + 1) * brickH - 2
+                        let hx = bPal[rnd.nextInt(bPal.count)], j = rnd.nextRange(-10, 11)
+                        let br = ((hx >> 16) & 0xFF) + j, bg = ((hx >> 8) & 0xFF) + j, bb = (hx & 0xFF) + j
+                        rgb(br, bg, bb).setFill(); g.fill(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0))
+                        rgb(br + 18, bg + 14, bb + 10).setFill(); g.fill(CGRect(x: x0, y: y0, width: x1 - x0, height: 2))
+                        rgb(br - 22, bg - 18, bb - 14).setFill(); g.fill(CGRect(x: x0, y: y1 - 3, width: x1 - x0, height: 3))
                     }
+                }
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1800, amplitude: 15, rnd: &rnd)
+
+            case 10: // Weathered Amber-Terracotta Flagstone & Dark Timber Stairs (ref #1)
+                hex(0x2B2118).setFill()
+                g.fill(CGRect(origin: .zero, size: cgSize))
+                let steps = 4, stepH = size / steps, cols = 4, treadW = size / cols
+                let tones = [0xB88446, 0xCC9E5E, 0x746945, 0xD1BC95, 0x9C7343]
+                for s in 0..<steps {
+                    let yTop = s * stepH, yBot = yTop + stepH
+                    let shift = (s % 2 == 0) ? 0 : treadW / 2
+                    for c in -1...cols {
+                        let x0 = c * treadW + shift + 2, x1 = (c + 1) * treadW + shift - 2
+                        let hx = tones[(s * 3 + c + 12) % tones.count], j = rnd.nextRange(-10, 11)
+                        let br = ((hx >> 16) & 0xFF) + j, bg = ((hx >> 8) & 0xFF) + j, bb = (hx & 0xFF) + j
+                        rgb(br, bg, bb).setFill()
+                        g.fill(CGRect(x: x0, y: yTop + 10, width: x1 - x0, height: yBot - yTop - 12))
+                        for gr in 0..<7 {
+                            let px = CGFloat(x0 + rnd.nextInt(max(4, x1 - x0 - 12)))
+                            let py = CGFloat(yTop + 12 + rnd.nextInt(max(4, stepH - 22)))
+                            if gr % 3 == 0 { rgba(92, 82, 46, 95).setFill() }
+                            else if gr % 3 == 1 { rgba(224, 200, 152, 80).setFill() }
+                            else { rgba(168, 92, 42, 85).setFill() }
+                            g.fillEllipse(in: CGRect(x: px, y: py, width: CGFloat(16 + rnd.nextInt(18)), height: CGFloat(8 + rnd.nextInt(10))))
+                        }
+                    }
+                    hex(0x2A1F16).setFill(); g.fill(CGRect(x: 0, y: yTop, width: size, height: 3))
+                    hex(0x4C3929).setFill(); g.fill(CGRect(x: 0, y: yTop + 3, width: size, height: 7))
+                    hex(0x775D45).setFill(); g.fill(CGRect(x: 0, y: yTop + 3, width: size, height: 2))
                 }
                 addPixelNoise(g, size: size, pixelSize: 2, count: 1800, amplitude: 14, rnd: &rnd)
 
-            case 10: // Weathered Amber-Ochre Stone Stairs
-                hex(0x3E3122).setFill()
+            case 0: // Organic Troweled Italian Stucco Plaster
+                hex(0xEFE4CE).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
-                let steps = 4, stepH = size / steps, cols = 4, treadW = size / cols
-                let tones = [0x9C7E54, 0x846844, 0xAA8B5F, 0x766143]
-                for s in 0..<steps {
-                    let yTop = s * stepH
-                    let yBot = yTop + stepH
-                    let shift = (s % 2 == 0) ? 0 : treadW / 2
-                    for c in -1...cols {
-                        let x0 = c * treadW + shift + 2
-                        let x1 = (c + 1) * treadW + shift - 2
-                        let hx = tones[(s + c + 8) % tones.count]
-                        let j = rnd.nextRange(-8, 9)
-                        let br = ((hx >> 16) & 0xFF) + j
-                        let bg = ((hx >> 8) & 0xFF) + j
-                        let bb = (hx & 0xFF) + j
-                        rgb(br, bg, bb).setFill()
-                        g.fill(CGRect(x: x0, y: yTop + 6, width: x1 - x0, height: yBot - yTop - 8))
-                        for gr in 0..<6 {
-                            let gy = yTop + 10 + rnd.nextInt(max(4, stepH - 18))
-                            (gr % 2 == 0 ? rgba(58, 48, 32, 65) : rgba(205, 178, 132, 45)).setFill()
-                            g.fill(CGRect(x: x0, y: gy, width: x1 - x0, height: 3))
-                        }
-                        rgb(br + 24, bg + 20, bb + 14).setFill()
-                        g.fill(CGRect(x: x0, y: yTop + 5, width: x1 - x0, height: 4))
-                    }
-                    hex(0x35281B).setFill()
-                    g.fill(CGRect(x: 0, y: yTop, width: size, height: 5))
-                }
-                addPixelNoise(g, size: size, pixelSize: 2, count: 1600, amplitude: 14, rnd: &rnd)
-
-            case 0: // Light sunlit Italian limestone stucco base
-                hex(0xF0E8D8).setFill()
-                g.fill(CGRect(origin: .zero, size: cgSize))
-                for i in 0..<280 {
-                    let px = rnd.nextInt(size), py = rnd.nextInt(size)
-                    let pw = 6 + rnd.nextInt(22), ph = 6 + rnd.nextInt(18)
-                    let sh = rnd.nextRange(-6, 7)
-                    if i % 3 == 0 {
-                        rgba(0xF2 + sh, 0xEA + sh, 0xDA + sh, 105).setFill()
-                    } else {
-                        rgba(0xDF + sh, 0xD3 + sh, 0xBF + sh, 115).setFill()
+                for i in 0..<220 {
+                    let px = CGFloat(rnd.nextInt(size)), py = CGFloat(rnd.nextInt(size))
+                    let pw = CGFloat(12 + rnd.nextInt(34)), ph = CGFloat(10 + rnd.nextInt(26))
+                    let sh = rnd.nextRange(-8, 9)
+                    switch i % 4 {
+                    case 0: rgba(0xF8 + sh, 0xF0 + sh, 0xE0 + sh, 92).setFill()
+                    case 1: rgba(0xE2 + sh, 0xD4 + sh, 0xBC + sh, 88).setFill()
+                    case 2: rgba(0xCF + sh, 0xBE + sh, 0xA2 + sh, 72).setFill()
+                    default: rgba(0xD8 + sh, 0xD3 + sh, 0xC3 + sh, 60).setFill()
                     }
                     for ox in [0, -size, size] {
                         for oy in [0, -size, size] {
-                            let rx = px + ox, ry = py + oy
-                            if rx + pw >= 0 && rx < size && ry + ph >= 0 && ry < size {
-                                g.fill(CGRect(x: rx, y: ry, width: pw, height: ph))
+                            let rx = px + CGFloat(ox), ry = py + CGFloat(oy)
+                            if rx + pw >= 0 && rx < CGFloat(size) && ry + ph >= 0 && ry < CGFloat(size) {
+                                g.fillEllipse(in: CGRect(x: rx, y: ry, width: pw, height: ph))
                             }
                         }
                     }
                 }
-                rgba(140, 128, 112, 32).setFill()
-                for _ in 0..<36 {
-                    let sx = rnd.nextInt(size), sy = rnd.nextInt(size), sh = 18 + rnd.nextInt(44)
+                g.setStrokeColor(rgba(118, 102, 82, 54).cgColor)
+                g.setLineWidth(1.4)
+                for _ in 0..<8 {
+                    var cx = CGFloat(rnd.nextInt(size)), cy = CGFloat(rnd.nextInt(size))
+                    g.beginPath(); g.move(to: CGPoint(x: cx, y: cy))
+                    for _ in 0..<5 {
+                        cx += CGFloat(rnd.nextRange(-14, 15))
+                        cy += CGFloat(rnd.nextRange(4, 16))
+                        g.addLine(to: CGPoint(x: cx, y: cy))
+                    }
+                    g.strokePath()
+                }
+                rgba(128, 112, 92, 26).setFill()
+                for _ in 0..<28 {
+                    let sx = rnd.nextInt(size), sy = rnd.nextInt(size), sh = 20 + rnd.nextInt(48)
                     g.fill(CGRect(x: sx, y: sy, width: 3, height: sh))
                 }
-                addPixelNoise(g, size: size, pixelSize: 2, count: 2200, amplitude: 13, rnd: &rnd)
+                addPixelNoise(g, size: size, pixelSize: 2, count: 2400, amplitude: 12, rnd: &rnd)
 
-            case 5: // Brown-Gray Stone Plinth & Cellar Wall
-                hex(0x544D48).setFill()
+            case 5: // Rough Stacked Drystone Rubble Masonry (refs #1 & #5)
+                hex(0x292420).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
-                let rows = 4, rowH = size / rows
+                let sPal = [0x9E9584, 0x7B7668, 0x968368, 0x5C564D, 0x84817B, 0xB1A797, 0x6F665B, 0x8F8473]
+                let rows = 6, rowH = size / rows
                 for r in 0..<rows {
-                    let cols = (r % 2 == 0) ? 4 : 3
-                    let bw = size / cols
-                    let shift = (r % 2 == 0) ? 0 : 28
-                    for c in -1...cols {
-                        let x0 = c * bw + shift + 2, y0 = r * rowH + 2
-                        let x1 = (c + 1) * bw + shift - 2, y1 = (r + 1) * rowH - 2
-                        let j = rnd.nextRange(-10, 11)
-                        rgb(0x80 + j, 0x76 + j, 0x6F + j).setFill()
-                        g.fill(CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0))
-                        rgb(0x94 + j, 0x89 + j, 0x81 + j).setFill()
-                        g.fill(CGRect(x: x0, y: y0, width: x1 - x0, height: 3))
-                        rgb(0x63 + j, 0x5B + j, 0x55 + j).setFill()
-                        g.fill(CGRect(x: x0, y: y1 - 3, width: x1 - x0, height: 3))
+                    let yBase = r * rowH
+                    let yEnd = (r == rows - 1) ? size : yBase + rowH
+                    var x = (r % 2 == 0) ? 0 : -18
+                    while x < size {
+                        let w = 28 + rnd.nextInt(32)
+                        let hJ = rnd.nextRange(-2, 3)
+                        let x0 = x + 2, x1 = x + w - 2
+                        let y0 = yBase + 2 + hJ, y1 = yEnd - 2 - rnd.nextInt(2)
+                        let hx = sPal[rnd.nextInt(sPal.count)], j = rnd.nextRange(-10, 11)
+                        let br = ((hx >> 16) & 0xFF) + j, bg = ((hx >> 8) & 0xFF) + j, bb = (hx & 0xFF) + j
+                        rgb(br, bg, bb).setFill()
+                        UIBezierPath(roundedRect: CGRect(x: x0, y: y0, width: max(6, x1 - x0), height: max(6, y1 - y0)), cornerRadius: 4).fill()
+                        rgb(br + 24, bg + 22, bb + 18).setFill()
+                        g.fill(CGRect(x: x0 + 2, y: y0, width: max(2, x1 - x0 - 4), height: 3))
+                        rgb(br - 28, bg - 26, bb - 24).setFill()
+                        g.fill(CGRect(x: x0 + 1, y: y1 - 3, width: max(2, x1 - x0 - 2), height: 3))
+                        rgba(55, 48, 38, 46).setFill()
+                        g.fill(CGRect(x: x0 + 5, y: y0 + 8, width: max(1, x1 - x0 - 11), height: 3))
+                        x += w
                     }
                 }
-                addPixelNoise(g, size: size, pixelSize: 2, count: 1800, amplitude: 15, rnd: &rnd)
+                addPixelNoise(g, size: size, pixelSize: 2, count: 2200, amplitude: 15, rnd: &rnd)
 
             case 6: // Sunlit Natural Pine Wooden Crates (slats + Z-brace + mitered frame + knots + iron nails)
                 hex(0xCFA266).setFill()
@@ -750,20 +771,22 @@ enum ProceduralTextures {
                 }
                 addPixelNoise(g, size: size, pixelSize: 2, count: 1400, amplitude: 10, rnd: &rnd)
 
-            case 2: // Terracotta Sloped Roof Tiles
-                hex(0xB84C33).setFill()
+            case 2: // Terracotta Sloped Roof Tiles (rich sun-baked clay)
+                hex(0xC24E32).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
                 let courses = 4, courseH = size / courses, barrelW = 32
                 for row in 0..<courses {
                     let y0 = row * courseH
                     for x in stride(from: 0, to: size, by: 2) {
+                        let barrelIdx = x / barrelW
+                        let tileShift = ((row * 5 + barrelIdx * 7) % 15) - 7
                         let phase = Float(x % barrelW) / Float(barrelW) * Float.pi * 2
-                        let shade = Int(sin(phase) * 26)
+                        let shade = Int(sin(phase) * 30)
                         let j = rnd.nextRange(-5, 6)
-                        rgb(0xBC + shade + j, 0x52 + shade / 2 + j, 0x38 + shade / 3 + j).setFill()
+                        rgb(0xC8 + shade + tileShift + j, 0x54 + shade / 2 + tileShift / 2 + j, 0x35 + shade / 3 + j).setFill()
                         g.fill(CGRect(x: x, y: y0, width: 2, height: courseH))
                     }
-                    hex(0x6E281A).setFill()
+                    hex(0x5B1D12).setFill()
                     for x in stride(from: 0, to: size, by: 2) {
                         let lx = Float((x % barrelW) - barrelW / 2)
                         let half = Float(barrelW / 2)
@@ -771,7 +794,7 @@ enum ProceduralTextures {
                         g.fill(CGRect(x: x, y: y0 + courseH - 6 - drop, width: 2, height: 6 + drop))
                     }
                 }
-                addPixelNoise(g, size: size, pixelSize: 2, count: 1400, amplitude: 13, rnd: &rnd)
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1500, amplitude: 14, rnd: &rnd)
 
             case 3: // Ceiling Timber / Plaster
                 hex(0x786C61).setFill()
@@ -808,27 +831,27 @@ enum ProceduralTextures {
                 }
                 addPixelNoise(g, size: size, pixelSize: 2, count: 1600, amplitude: 10, rnd: &rnd)
 
-            case 11: // Iconic Cobalt-Blue Market Tarpaulin Canopy
-                hex(0x2E56A6).setFill()
+            case 11: // Iconic Cerulean-Cobalt Market Tarpaulin Canopy (ref #4)
+                hex(0x325EB8).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
                 let panelW = 64
                 for x in stride(from: 0, to: size, by: 2) {
                     let lx = Float(x % panelW) / Float(panelW)
                     let fold = sin(lx * Float.pi)
-                    let lift = Int((fold - 0.35) * 28)
+                    let lift = Int((fold - 0.35) * 32)
                     let thread = ((x / 2) % 2 == 0) ? 5 : -4
-                    rgb(0x2F + lift / 2 + thread, 0x58 + lift + thread, 0xAB + lift + thread).setFill()
+                    rgb(0x36 + lift / 2 + thread, 0x66 + lift + thread, 0xC4 + lift + thread).setFill()
                     g.fill(CGRect(x: x, y: 0, width: 2, height: size))
                 }
-                rgba(16, 30, 72, 28).setFill()
+                rgba(16, 30, 78, 26).setFill()
                 for y in stride(from: 0, to: size, by: 4) {
                     g.fill(CGRect(x: 0, y: y, width: size, height: 2))
                 }
-                rgba(22, 42, 92, 120).setFill()
+                rgba(22, 42, 98, 120).setFill()
                 for sx in stride(from: 0, to: size, by: panelW) {
                     g.fill(CGRect(x: sx, y: 0, width: 3, height: size))
                 }
-                rgba(118, 152, 224, 80).setFill()
+                rgba(138, 174, 240, 92).setFill()
                 g.fill(CGRect(x: 0, y: 3, width: size, height: 3))
                 addPixelNoise(g, size: size, pixelSize: 2, count: 1600, amplitude: 10, rnd: &rnd)
 
@@ -911,13 +934,13 @@ enum ProceduralTextures {
                 g.fillEllipse(in: CGRect(x: 149, y: 148, width: 20, height: 20))
                 addPixelNoise(g, size: size, pixelSize: 2, count: 1300, amplitude: 11, rnd: &rnd)
 
-            case 9: // Wrought Iron Railings (transparent open gaps between forged vertical bars)
+            case 9: // Wrought Iron Railings (warm chestnut-bronze, transparent open gaps between forged vertical bars)
                 g.clear(CGRect(origin: .zero, size: cgSize))
                 for x in stride(from: 0, to: size, by: 16) {
-                    hex(0x23282D).setFill(); g.fill(CGRect(x: x, y: 0, width: 1, height: size))
-                    hex(0x3A414A).setFill(); g.fill(CGRect(x: x + 1, y: 0, width: 3, height: size))
-                    hex(0x58616B).setFill(); g.fill(CGRect(x: x + 2, y: 0, width: 1, height: size))
-                    hex(0x262B31).setFill(); g.fill(CGRect(x: x + 4, y: 0, width: 1, height: size))
+                    hex(0x2A1810).setFill(); g.fill(CGRect(x: x, y: 0, width: 1, height: size))
+                    hex(0x56321D).setFill(); g.fill(CGRect(x: x + 1, y: 0, width: 3, height: size))
+                    hex(0x7D4B2B).setFill(); g.fill(CGRect(x: x + 2, y: 0, width: 1, height: size))
+                    hex(0x311C11).setFill(); g.fill(CGRect(x: x + 4, y: 0, width: 1, height: size))
                 }
 
             case 15: // Luminous Warm Amber-Gold Frosted Glass Lantern

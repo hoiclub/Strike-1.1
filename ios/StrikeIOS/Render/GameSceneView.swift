@@ -163,30 +163,30 @@ struct GameSceneView: UIViewRepresentable {
             scene.fogEndDistance = CGFloat(1.0 / max(0.004, map.fogDensity)) * 0.92
             scene.fogDensityExponent = 1.4
 
-            // Hemisphere/Ambient fill (#FFF3D6 sky/warm fill so shadows never crush black)
+            // Hemisphere/Ambient fill (cooler sky-blue tint for crisp Mediterranean sun/shadow contrast)
             let ambient = SCNNode()
             ambient.light = SCNLight()
             ambient.light?.type = .ambient
-            ambient.light?.color = UIColor(red: 0.96, green: 0.92, blue: 0.84, alpha: 1)
-            ambient.light?.intensity = 590
+            ambient.light?.color = UIColor(red: 0.86, green: 0.91, blue: 0.98, alpha: 1)
+            ambient.light?.intensity = 560
             scene.rootNode.addChildNode(ambient)
 
-            // Primary Afternoon Sun (#FFE4B5 from (0.55, 0.72, 0.42))
+            // Primary Afternoon Sun (warm golden Mediterranean sun from (0.55, 0.72, 0.42))
             let sun = SCNNode()
             sun.light = SCNLight()
             sun.light?.type = .directional
-            sun.light?.color = UIColor(red: 1.0, green: 0.894, blue: 0.710, alpha: 1)
-            sun.light?.intensity = 920
+            sun.light?.color = UIColor(red: 1.0, green: 0.88, blue: 0.66, alpha: 1)
+            sun.light?.intensity = 1020
             sun.position = SCNVector3(0.55, 0.72, 0.42)
             sun.look(at: SCNVector3(0, 0, 0))
             scene.rootNode.addChildNode(sun)
 
-            // Reverse Warm Bounce Fill
+            // Reverse Cool-Sky Bounce Fill
             let bounceFill = SCNNode()
             bounceFill.light = SCNLight()
             bounceFill.light?.type = .directional
-            bounceFill.light?.color = UIColor(red: 0.88, green: 0.84, blue: 0.78, alpha: 1)
-            bounceFill.light?.intensity = 340
+            bounceFill.light?.color = UIColor(red: 0.83, green: 0.85, blue: 0.90, alpha: 1)
+            bounceFill.light?.intensity = 330
             bounceFill.position = SCNVector3(-0.55, 0.35, -0.42)
             bounceFill.look(at: SCNVector3(0, 0, 0))
             scene.rootNode.addChildNode(bounceFill)
@@ -804,17 +804,34 @@ struct GameSceneView: UIViewRepresentable {
         if (abs(wn.y) < 0.35 && wp.z >= 32.5) {
             float h = wp.y;
             if (h >= -0.25 && h <= 1.12) {
-                float row = floor(h * 3.2);
-                float shift = (row - 2.0 * floor(row * 0.5)) * 0.48;
-                float bx = fract(_surface.diffuseTexcoord.x * 1.45 + shift);
-                float by = fract(h * 3.2);
-                float mortar = (bx < 0.08 || by < 0.14) ? 0.0 : 1.0;
-                float tone = fract(sin(dot(vec2(floor(_surface.diffuseTexcoord.x * 1.45 + shift), row), vec2(12.9898, 78.233))) * 43758.5453);
-                vec3 stoneCol = mix(vec3(0.41, 0.38, 0.32), vec3(0.57, 0.53, 0.46), tone);
-                vec3 mortarCol = vec3(0.27, 0.25, 0.21);
+                float rowF = h * 3.8;
+                float row = floor(rowF);
+                float rowFrac = fract(rowF);
+                float rowSeed = fract(sin(row * 91.73) * 43758.5453);
+                float widthScale = 1.15 + rowSeed * 0.75;
+                float uCoord = _surface.diffuseTexcoord.x * widthScale + rowSeed * 3.7;
+                float edgeWobble = (fract(sin(uCoord * 7.3 + row * 19.1) * 43758.5453) - 0.5) * 0.08;
+                float by = clamp(rowFrac + edgeWobble, 0.0, 1.0);
+                float col = floor(uCoord);
+                float seamJitter = (fract(sin((col + row * 17.0) * 12.9898) * 43758.5453) - 0.5) * 0.14;
+                float bx = fract(uCoord + seamJitter);
+                float mortarX = smoothstep(0.03, 0.09, bx) * smoothstep(0.03, 0.09, 1.0 - bx);
+                float mortarY = smoothstep(0.05, 0.13, by) * smoothstep(0.05, 0.13, 1.0 - by);
+                float mortar = mortarX * mortarY;
+                float tone = fract(sin(dot(vec2(col, row), vec2(12.9898, 78.233))) * 43758.5453);
+                vec3 stoneCol = vec3(0.68, 0.63, 0.54);
+                if (tone < 0.20) stoneCol = vec3(0.35, 0.34, 0.29);
+                else if (tone < 0.42) stoneCol = vec3(0.49, 0.48, 0.41);
+                else if (tone < 0.64) stoneCol = vec3(0.55, 0.53, 0.50);
+                else if (tone < 0.84) stoneCol = vec3(0.62, 0.53, 0.42);
+                float topHi = smoothstep(0.72, 0.92, by) * 0.11;
+                float botSh = (1.0 - smoothstep(0.08, 0.28, by)) * 0.17;
+                float grain = (fract(sin(dot(vec2(uCoord * 9.0, h * 21.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.08;
+                stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
+                vec3 mortarCol = vec3(0.173, 0.149, 0.129);
                 _surface.diffuse.rgb = mix(mortarCol, stoneCol, mortar);
             } else if (h > 1.12 && h <= 1.24) {
-                _surface.diffuse.rgb = vec3(0.87, 0.83, 0.74);
+                _surface.diffuse.rgb = (h <= 1.18) ? vec3(0.812, 0.769, 0.682) : vec3(0.929, 0.894, 0.812);
             }
         }
         """
