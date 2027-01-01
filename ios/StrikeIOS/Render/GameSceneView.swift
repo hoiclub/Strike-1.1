@@ -801,21 +801,8 @@ struct GameSceneView: UIViewRepresentable {
         private static let italyMasonrySurfaceModifier = """
         vec3 wp = (u_inverseViewTransform * vec4(_surface.position, 1.0)).xyz;
         vec3 wn = normalize((u_inverseViewTransform * vec4(_surface.normal, 0.0)).xyz);
-        if (abs(wn.y) < 0.35) {
-            float ctToMid = clamp((32.51 - wp.z) / 14.63, 0.0, 1.0) * 2.24;
-            float longLift = (wp.x >= 13.5 && wp.z < -14.1) ? clamp((-14.1 - wp.z) / 31.4, 0.0, 1.0) * 4.07 : 0.0;
-            float tStepsLift = (wp.x >= -6.5 && wp.x <= 13.5 && wp.z < -51.2) ? clamp((-51.2 - wp.z) / 10.0, 0.0, 1.0) * 4.07 : 0.0;
-            float groundY = ctToMid + max(longLift, tStepsLift);
-            if (wp.z <= -46.5 && wp.y >= 5.5) {
-                groundY = 6.10;
-            } else if (wp.x >= 13.8 && wp.z <= -53.8 && wp.y >= 9.0) {
-                groundY = 9.35;
-            } else if (wp.x <= -4.5 && wp.z <= 5.5 && wp.y >= 5.6) {
-                groundY = 6.20;
-            } else if (wp.x <= -22.2 && wp.z >= 37.3 && wp.z <= 52.5 && wp.y >= 1.9) {
-                groundY = clamp((49.58 - wp.z) / 8.13, 0.0, 1.0) * 2.04 + 0.20;
-            }
-            float h = wp.y - groundY;
+        if (abs(wn.y) < 0.35 && wp.z >= 32.5) {
+            float h = wp.y;
             if (h >= -0.25 && h <= 1.12) {
                 float row = floor(h * 3.2);
                 float shift = (row - 2.0 * floor(row * 0.5)) * 0.48;

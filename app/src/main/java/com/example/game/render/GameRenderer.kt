@@ -615,22 +615,10 @@ class GameRenderer(
                     if (abs(matKind - 0.9) < 0.04 && texel.a < 0.45) {
                         discard;
                     }
-                    // CS 1.6 rough stone masonry wainscot + limestone cornice molding along lower wall perimeter
-                    if (abs(matKind) < 0.06 && abs(n.y) < 0.35) {
-                        float ctToMid = clamp((32.51 - vViewPos.z) / 14.63, 0.0, 1.0) * 2.24;
-                        float longLift = (vViewPos.x >= 13.5 && vViewPos.z < -14.1) ? clamp((-14.1 - vViewPos.z) / 31.4, 0.0, 1.0) * 4.07 : 0.0;
-                        float tStepsLift = (vViewPos.x >= -6.5 && vViewPos.x <= 13.5 && vViewPos.z < -51.2) ? clamp((-51.2 - vViewPos.z) / 10.0, 0.0, 1.0) * 4.07 : 0.0;
-                        float groundY = ctToMid + max(longLift, tStepsLift);
-                        if (vViewPos.z <= -46.5 && vViewPos.y >= 5.5) {
-                            groundY = 6.10;
-                        } else if (vViewPos.x >= 13.8 && vViewPos.z <= -53.8 && vViewPos.y >= 9.0) {
-                            groundY = 9.35;
-                        } else if (vViewPos.x <= -4.5 && vViewPos.z <= 5.5 && vViewPos.y >= 5.6) {
-                            groundY = 6.20;
-                        } else if (vViewPos.x <= -22.2 && vViewPos.z >= 37.3 && vViewPos.z <= 52.5 && vViewPos.y >= 1.9) {
-                            groundY = clamp((49.58 - vViewPos.z) / 8.13, 0.0, 1.0) * 2.04 + 0.20;
-                        }
-                        float h = vViewPos.y - groundY;
+                    // CS 1.6 rough stone masonry wainscot + limestone cornice strictly along flat street ground level (y = 0)
+                    // Avoids floating/diagonal brick bands on upper balconies, stairwells, and arch overhangs.
+                    if (abs(matKind) < 0.06 && abs(n.y) < 0.35 && vViewPos.z >= 32.5) {
+                        float h = vViewPos.y;
                         if (h >= -0.25 && h <= 1.12) {
                             float row = floor(h * 3.2);
                             float shift = mod(row, 2.0) * 0.48;

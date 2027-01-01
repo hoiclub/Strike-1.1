@@ -418,22 +418,8 @@ enum ObjMapLoader {
                                 } else if mx >= -27.5 && mx <= -17.0 && mz >= 40.0 && mz <= 56.0 && my <= 3.1 {
                                     matCode = 5; r = 1.0; g = 1.0; b = 1.0
                                 } else {
-                                    // Local street stone plinth
-                                    let ctRampY = min(max((32.51 - mz) / 14.63, 0), 1) * 2.24
-                                    let longLift = (mx >= 13.5 && mz < -14.1) ? min(max((-14.1 - mz) / 31.4, 0), 1) * 4.07 : 0
-                                    let tStepsLift = (mx >= -6.5 && mx <= 13.5 && mz < -51.2) ? min(max((-51.2 - mz) / 10.0, 0), 1) * 4.07 : 0
-                                    var localStreetY = ctRampY + max(longLift, tStepsLift)
-                                    if mz <= -46.5 && my >= 5.5 {
-                                        localStreetY = 6.10
-                                    } else if mx >= 13.8 && mz <= -53.8 && my >= 9.0 {
-                                        localStreetY = 9.35
-                                    } else if mx <= -4.5 && mz <= 5.5 && my >= 5.6 {
-                                        localStreetY = 6.20
-                                    } else if mx <= -22.2 && mz >= 37.3 && mz <= 52.5 && my >= 1.9 {
-                                        localStreetY = min(max((49.58 - mz) / 8.13, 0), 1) * 2.04 + 0.20
-                                    }
-                                    let heightAboveStreet = y0 - localStreetY
-                                    if (heightAboveStreet >= -0.25 && heightAboveStreet <= 0.75 && y1 - localStreetY <= 1.45) || (mx <= -18 && mz <= -38 && my < 5.6) {
+                                    // Lower stone foundation plinth strictly along flat street ground level (z >= 32.5, y = 0)
+                                    if (mz >= 32.5 && y0 >= -0.25 && y0 <= 0.75 && y1 <= 1.45) || (mx <= -18 && mz <= -38 && my < 5.6) {
                                         matCode = 5; r = 1.0; g = 1.0; b = 1.0
                                     } else {
                                         // 11. Varied Mediterranean Stucco House Facades

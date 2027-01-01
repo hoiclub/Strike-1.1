@@ -1043,22 +1043,8 @@ object ObjMapLoader {
             return null
         }
 
-        // Lower stone foundation plinth near street/ramp level (matches shader groundY continuously)
-        val ctRampY = ((32.51f - mz) / 14.63f).coerceIn(0f, 1f) * 2.24f
-        val longLift = if (mx >= 13.5f && mz < -14.1f) ((-14.1f - mz) / 31.4f).coerceIn(0f, 1f) * 4.07f else 0f
-        val tStepsLift = if (mx in -6.5f..13.5f && mz < -51.2f) ((-51.2f - mz) / 10.0f).coerceIn(0f, 1f) * 4.07f else 0f
-        var localStreetY = ctRampY + max(longLift, tStepsLift)
-        if (mz <= -46.5f && my >= 5.5f) {
-            localStreetY = 6.10f
-        } else if (mx >= 13.8f && mz <= -53.8f && my >= 9.0f) {
-            localStreetY = 9.35f
-        } else if (mx <= -4.5f && mz <= 5.5f && my >= 5.6f) {
-            localStreetY = 6.20f
-        } else if (mx <= -22.2f && mz in 37.3f..52.5f && my >= 1.9f) {
-            localStreetY = ((49.58f - mz) / 8.13f).coerceIn(0f, 1f) * 2.04f + 0.20f
-        }
-        val heightAboveStreet = y0 - localStreetY
-        if (heightAboveStreet in -0.25f..0.75f && y1 - localStreetY <= 1.45f) {
+        // Lower stone foundation plinth strictly along flat street ground level (z >= 32.5f, y = 0)
+        if (mz >= 32.5f && y0 in -0.25f..0.75f && y1 <= 1.45f) {
             setColor(out, 1.0f, 1.0f, 1.0f, MAT_STONE_PLINTH)
             return null
         }
