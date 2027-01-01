@@ -1,0 +1,189 @@
+name: Build Android & iOS (Synced)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Phiên bản chung cho Android & iOS (để trống = đọc từ version.properties)"
+        required: false
+        default: ""
+        type: string
+  push:
+    paths:
+      - "version.properties"
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "debug.keystore.base64"
+      - "ios/**"
+      - ".github/workflows/build-all.yml"
+
+permissions:
+  contents: read
+
+env:
+  FIXED_ANDROID_APP_ID: com.aistudio.strikeclassic.kosqfw
+  FIXED_IOS_BUNDLE_ID: com.aistudio.strikeclassic.ios
+
+jobs:
+  prepare-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.ver.outputs.version_name }}
+      build_number: ${{ steps.ver.outputs.build_number }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute synced version & build number
+        id: ver
+        run: |
+          PROP_VER=$(grep -E '^VERSION_NAME=' version.properties | cut -d'=' -f2 | tr -d '[:space:]')
+          PROP_OFFSET=$(grep -E '^BUILD_OFFSET=' version.properties | cut -d'=' -f2 | tr -d '[:space:]')
+          [ -z "$PROP_VER" ] && PROP_VER="1.1.0"
+          [ -z "$PROP_OFFSET" ] && PROP_OFFSET="100"
+
+          INPUT_VER="${{ github.event.inputs.version_name }}"
+          if [ -n "$INPUT_VER" ]; then
+            VER="$INPUT_VER"
+          else
+            VER="$PROP_VER"
+          fi
+          BUILD_NUM=$((PROP_OFFSET + ${{ github.run_number }}))
+
+          echo "version_name=${VER}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
+          echo "Synced release: v${VER} (Build ${BUILD_NUM})"
+
+  build-android:
+    needs: prepare-version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore consistent debug keystore (enables in-place APK updates)
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+            echo "Restored debug.keystore ($(stat -c%s debug.keystore) bytes)"
+          else
+            echo "WARN: debug.keystore.base64 missing; Gradle may generate a fresh debug key."
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Ensure gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build Android APK (synced version & build)
+        run: |
+          ./gradlew :app:assembleDebug \
+            -PstrikeVersionName="${{ needs.prepare-version.outputs.version_name }}" \
+            -PstrikeVersionCode="${{ needs.prepare-version.outputs.build_number }}" \
+            --no-daemon
+
+      - name: Package & verify APK
+        run: |
+          SRC_APK=$(find app/build/outputs/apk/debug -maxdepth 1 -name "*.apk" | head -n 1)
+          if [ -z "$SRC_APK" ]; then
+            echo "ERROR: APK not found!"
+            exit 1
+          fi
+          OUT_APK="StrikeAndroid-v${{ needs.prepare-version.outputs.version_name }}-b${{ needs.prepare-version.outputs.build_number }}.apk"
+          cp "$SRC_APK" "$OUT_APK"
+          ls -lh "$OUT_APK"
+          echo "apk_name=${OUT_APK}" >> "$GITHUB_ENV"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrikeAndroid-v${{ needs.prepare-version.outputs.version_name }}-b${{ needs.prepare-version.outputs.build_number }}
+          path: ${{ env.apk_name }}
+          retention-days: 90
+
+  build-ios:
+    needs: prepare-version
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Sync version & generate Xcode project
+        working-directory: ios
+        run: |
+          sed -i '' "s/MARKETING_VERSION: \".*\"/MARKETING_VERSION: \"${{ needs.prepare-version.outputs.version_name }}\"/" project.yml
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"${{ needs.prepare-version.outputs.build_number }}\"/" project.yml
+          xcodegen generate
+
+      - name: Build StrikeIOS (unsigned Release)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project StrikeIOS.xcodeproj \
+            -scheme StrikeIOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            PRODUCT_BUNDLE_IDENTIFIER="${FIXED_IOS_BUNDLE_ID}" \
+            MARKETING_VERSION="${{ needs.prepare-version.outputs.version_name }}" \
+            CURRENT_PROJECT_VERSION="${{ needs.prepare-version.outputs.build_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA & verify update metadata
+        working-directory: ios
+        run: |
+          rm -rf ipa_stage StrikeIOS-*.ipa
+          mkdir -p ipa_stage/Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app ipa_stage/Payload/
+          APP_PATH=$(find ipa_stage/Payload -maxdepth 1 -name "*.app" | head -n 1)
+          echo "=== Verified App Info.plist ==="
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "${APP_PATH}/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "${APP_PATH}/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "${APP_PATH}/Info.plist"
+          ls -lh "${APP_PATH}/cs_italy.obj" || echo "WARN: cs_italy.obj missing!"
+          ls -lh "${APP_PATH}/Assets.car" || echo "WARN: Assets.car missing!"
+          IPA_NAME="StrikeIOS-v${{ needs.prepare-version.outputs.version_name }}-b${{ needs.prepare-version.outputs.build_number }}.ipa"
+          cd ipa_stage
+          zip -qry "../${IPA_NAME}" Payload
+          cd ..
+          ls -lh "${IPA_NAME}"
+          echo "ipa_name=${IPA_NAME}" >> "$GITHUB_ENV"
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StrikeIOS-v${{ needs.prepare-version.outputs.version_name }}-b${{ needs.prepare-version.outputs.build_number }}
+          path: ios/${{ env.ipa_name }}
+          retention-days: 90
+
+  summary:
+    needs: [prepare-version, build-android, build-ios]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write synced build summary
+        run: |
+          {
+            echo "## Strike 1.1 — Synced Build v${{ needs.prepare-version.outputs.version_name }} (Build ${{ needs.prepare-version.outputs.build_number }})"
+            echo ""
+            echo "| Platform | Status | Package / Bundle ID | Artifact |"
+            echo "| --- | --- | --- | --- |"
+            echo "| Android | \`${{ needs.build-android.result }}\` | \`${FIXED_ANDROID_APP_ID}\` | \`StrikeAndroid-v${{ needs.prepare-version.outputs.version_name }}-b${{ needs.prepare-version.outputs.build_number }}\` |"
+            echo "| iOS | \`${{ needs.build-ios.result }}\` | \`${FIXED_IOS_BUNDLE_ID}\` | \`StrikeIOS-v${{ needs.prepare-version.outputs.version_name }}-b${{ needs.prepare-version.outputs.build_number }}\` |"
+            echo ""
+            echo "Cài đè trực tiếp lên bản cũ (không gỡ app cũ) để giữ nguyên nút bấm và cài đặt."
+          } >> "$GITHUB_STEP_SUMMARY"

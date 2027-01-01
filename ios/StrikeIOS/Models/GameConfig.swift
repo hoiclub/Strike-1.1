@@ -208,3 +208,21 @@ struct MatchSetupConfig: Codable, Equatable {
     var maxRounds: Int = 15
     var fragLimit: Int = 30
 }
+
+enum MatchSetupStore {
+    private static let key = "strike_ios_match_setup_v1"
+
+    static func load() -> MatchSetupConfig {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let decoded = try? JSONDecoder().decode(MatchSetupConfig.self, from: data) else {
+            return MatchSetupConfig()
+        }
+        return decoded
+    }
+
+    static func save(_ setup: MatchSetupConfig) {
+        if let data = try? JSONEncoder().encode(setup) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+}

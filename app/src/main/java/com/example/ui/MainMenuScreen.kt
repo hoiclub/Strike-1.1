@@ -1,25 +1,14 @@
 package com.example.ui
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,76 +27,64 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Gamepad
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.MilitaryTech
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.example.game.model.BotDifficulty
 import com.example.game.model.GameMap
 import com.example.game.model.GameMode
 import com.example.game.model.MatchSetupConfig
 import com.example.game.model.Team
-import com.example.ui.theme.CsHudGreen
+import com.example.game.model.TouchHudConfig
 import com.example.ui.theme.CtPoliceBlue
-import com.example.ui.theme.HlAmberGold
-import com.example.ui.theme.TacticalBackground
-import com.example.ui.theme.TacticalSurface
-import com.example.ui.theme.TacticalSurfaceBorder
-import com.example.ui.theme.TacticalSurfaceElevated
 import com.example.ui.theme.TerroristCrimson
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import java.util.Locale
 
-private val WizardStepLabels = listOf(
-    "1. Bản Đồ",
-    "2. Chế Độ",
-    "3. Chọn Phe",
-    "4. Bot & Chơi"
-)
+private enum class MenuDialogTab(val label: String, val icon: ImageVector) {
+    MAP_MODE("Bản Đồ", Icons.Default.Map),
+    TEAM_BOTS("Phe & Bot", Icons.Default.Groups),
+    OPTIONS("Tùy Chọn", Icons.Default.Settings)
+}
 
 @Composable
 fun MainMenuScreen(
@@ -116,97 +93,74 @@ fun MainMenuScreen(
     onStartMatch: () -> Unit,
     onOpenTouchCustomizer: () -> Unit,
     onOpenSettings: () -> Unit = onOpenTouchCustomizer,
-    onOpenWifiMultiplayer: () -> Unit = {}
+    onOpenWifiMultiplayer: () -> Unit = {},
+    touchConfig: TouchHudConfig = TouchHudConfig(),
+    onUpdateTouchConfig: (TouchHudConfig) -> Unit = {}
 ) {
-    var currentStep by rememberSaveable { mutableIntStateOf(0) }
+    var activeTab by rememberSaveable { mutableStateOf(MenuDialogTab.MAP_MODE) }
 
-    BackHandler(enabled = currentStep > 0) {
-        currentStep = (currentStep - 1).coerceAtLeast(0)
-    }
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF090C11), TacticalBackground, Color(0xFF101620))
-                )
-            )
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
-        val isWideLandscape = maxWidth >= 600.dp
-
-        Column(
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Full-bleed PC-style hero backdrop with dark vignette & subtle CRT scanlines
+        Image(
+            painter = painterResource(id = R.drawable.img_menu_hero),
+            contentDescription = "Strike 1.1 hero background",
+            contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = if (isWideLandscape) 16.dp else 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .alpha(0.68f)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = 0.90f),
+                            Color.Black.copy(alpha = 0.62f),
+                            Color(0xFF0D0F0D).copy(alpha = 0.82f)
+                        )
+                    )
+                )
+        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            var y = 0f
+            val scanColor = Color.Black.copy(alpha = 0.18f)
+            while (y < size.height) {
+                drawRect(color = scanColor, topLeft = Offset(0f, y), size = Size(size.width, 1.5f))
+                y += 4f
+            }
+        }
+
+        // Foreground Menu Shell respecting cutouts / gesture bars
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Compact Top Bar: Brand + Step Pills + Controls/Settings
-            WizardHeaderBar(
-                currentStep = currentStep,
-                isWide = isWideLandscape,
-                onSelectStep = { currentStep = it },
-                onOpenWifiMultiplayer = onOpenWifiMultiplayer,
+            LeftCommandRail(
+                activeTab = activeTab,
+                onNewMatch = {
+                    if (activeTab == MenuDialogTab.OPTIONS) {
+                        activeTab = MenuDialogTab.MAP_MODE
+                    } else {
+                        onStartMatch()
+                    }
+                },
+                onOpenWifi = onOpenWifiMultiplayer,
                 onOpenTouchCustomizer = onOpenTouchCustomizer,
-                onOpenSettings = onOpenSettings
+                onOpenOptions = { activeTab = MenuDialogTab.OPTIONS }
             )
 
-            // Main Animated Wizard Stage
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedContent(
-                    targetState = currentStep,
-                    transitionSpec = {
-                        val forward = targetState >= initialState
-                        val slideIn = slideInHorizontally(tween(220)) { w -> if (forward) w / 4 else -w / 4 }
-                        val slideOut = slideOutHorizontally(tween(180)) { w -> if (forward) -w / 5 else w / 5 }
-                        (fadeIn(tween(200)) + slideIn) togetherWith (fadeOut(tween(150)) + slideOut)
-                    },
-                    label = "match_setup_wizard_step"
-                ) { step ->
-                    when (step) {
-                        0 -> StepMapSelection(
-                            setup = setup,
-                            isWide = isWideLandscape,
-                            onSelectMap = { map ->
-                                onUpdateSetup { it.copy(map = map, mode = map.defaultMode) }
-                            }
-                        )
-                        1 -> StepModeSelection(
-                            setup = setup,
-                            isWide = isWideLandscape,
-                            onSelectMode = { mode ->
-                                onUpdateSetup { it.copy(mode = mode) }
-                            }
-                        )
-                        2 -> StepTeamSelection(
-                            setup = setup,
-                            isWide = isWideLandscape,
-                            onSelectTeam = { team ->
-                                onUpdateSetup { it.copy(playerTeam = team) }
-                            }
-                        )
-                        else -> StepBotAndLaunch(
-                            setup = setup,
-                            isWide = isWideLandscape,
-                            onUpdateSetup = onUpdateSetup,
-                            onJumpToStep = { currentStep = it }
-                        )
-                    }
-                }
-            }
-
-            // Bottom Wizard Footer: Summary / Back + Next or Play
-            WizardBottomBar(
-                currentStep = currentStep,
+            ClassicDialogWindow(
+                modifier = Modifier.weight(1f),
+                activeTab = activeTab,
+                onSelectTab = { activeTab = it },
                 setup = setup,
-                onPrev = { currentStep = (currentStep - 1).coerceAtLeast(0) },
-                onNext = { currentStep = (currentStep + 1).coerceAtMost(WizardStepLabels.lastIndex) },
+                onUpdateSetup = onUpdateSetup,
+                touchConfig = touchConfig,
+                onUpdateTouchConfig = onUpdateTouchConfig,
                 onStartMatch = onStartMatch
             )
         }
@@ -214,403 +168,365 @@ fun MainMenuScreen(
 }
 
 @Composable
-private fun WizardHeaderBar(
-    currentStep: Int,
-    isWide: Boolean,
-    onSelectStep: (Int) -> Unit,
-    onOpenWifiMultiplayer: () -> Unit,
+private fun LeftCommandRail(
+    activeTab: MenuDialogTab,
+    onNewMatch: () -> Unit,
+    onOpenWifi: () -> Unit,
     onOpenTouchCustomizer: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenOptions: () -> Unit
 ) {
     Surface(
-        color = TacticalSurface.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, TacticalSurfaceBorder),
-        shape = RoundedCornerShape(12.dp)
+        modifier = Modifier
+            .width(220.dp)
+            .fillMaxHeight(),
+        color = Color.Black.copy(alpha = 0.44f),
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, ClassicMenuPalette.BorderLight.copy(alpha = 0.55f))
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Branding + Offline tag
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                modifier = Modifier.padding(bottom = 6.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, HlAmberGold.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.Black.copy(alpha = 0.85f))
+                        .border(1.5.dp, ClassicMenuPalette.AccentAmber.copy(alpha = 0.85f), RoundedCornerShape(4.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_menu_hero),
-                        contentDescription = "Half-life Emblem",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                    Text(
+                        text = "λ",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Black,
+                        color = ClassicMenuPalette.AccentAmber
                     )
                 }
                 Column {
                     Text(
-                        text = "HALF-LIFE",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = if (isWide) 17.sp else 14.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        color = HlAmberGold,
+                        text = "STRIKE 1.1",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.1.sp,
+                        color = ClassicMenuPalette.AccentAmber,
                         maxLines = 1
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(Icons.Default.WifiOff, contentDescription = null, tint = CsHudGreen, modifier = Modifier.size(11.dp))
-                        Text(
-                            text = "100% OFFLINE",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = CsHudGreen,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = "CLASSIC PC EDITION",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = TextSecondary,
+                        maxLines = 1
+                    )
                 }
             }
 
-            // Clickable Step Pills
+            HorizontalDivider(color = ClassicMenuPalette.BorderLight)
+
+            ClassicRailButton(
+                title = "VÀO TRẬN MỚI",
+                subtitle = "Create Server / Bot",
+                icon = Icons.Default.PlayArrow,
+                isActive = activeTab != MenuDialogTab.OPTIONS,
+                accent = ClassicMenuPalette.AccentAmber,
+                tag = "rail_new_match_btn",
+                onClick = onNewMatch
+            )
+            ClassicRailButton(
+                title = "TÌM PHÒNG LAN",
+                subtitle = "Find Servers (Android ↔ iOS)",
+                icon = Icons.Default.Wifi,
+                isActive = false,
+                accent = ClassicMenuPalette.HudGreen,
+                tag = "open_wifi_multiplayer_btn",
+                onClick = onOpenWifi
+            )
+            ClassicRailButton(
+                title = "TÙY CHỈNH PHÍM",
+                subtitle = "Touch HUD Layout",
+                icon = Icons.Default.Tune,
+                isActive = false,
+                accent = CtPoliceBlue,
+                tag = "open_touch_customizer_button",
+                onClick = onOpenTouchCustomizer
+            )
+            ClassicRailButton(
+                title = "CÀI ĐẶT GAME",
+                subtitle = "Options & Update Info",
+                icon = Icons.Default.Settings,
+                isActive = activeTab == MenuDialogTab.OPTIONS,
+                accent = ClassicMenuPalette.AccentAmberSoft,
+                tag = "open_settings_button",
+                onClick = onOpenOptions
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            HorizontalDivider(color = ClassicMenuPalette.BorderLight.copy(alpha = 0.6f))
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 2.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(ClassicMenuPalette.HudGreen)
+                    )
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME} • Build ${BuildConfig.VERSION_CODE}",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = TextPrimary,
+                        maxLines = 1
+                    )
+                }
+                Text(
+                    text = "Hỗ trợ cài đè giữ dữ liệu",
+                    fontSize = 9.sp,
+                    color = TextSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClassicRailButton(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    isActive: Boolean,
+    accent: Color,
+    tag: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .testTag(tag)
+            .clip(RoundedCornerShape(3.dp))
+            .clickable(onClick = onClick),
+        color = if (isActive) accent.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.03f),
+        border = BorderStroke(1.dp, if (isActive) accent.copy(alpha = 0.55f) else Color.Transparent),
+        shape = RoundedCornerShape(3.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(28.dp)
+                    .background(if (isActive) accent else Color.Transparent)
+            )
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = if (isActive) accent else TextSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.3.sp,
+                    color = if (isActive) accent else TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 9.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClassicDialogWindow(
+    modifier: Modifier,
+    activeTab: MenuDialogTab,
+    onSelectTab: (MenuDialogTab) -> Unit,
+    setup: MatchSetupConfig,
+    onUpdateSetup: ((MatchSetupConfig) -> MatchSetupConfig) -> Unit,
+    touchConfig: TouchHudConfig,
+    onUpdateTouchConfig: (TouchHudConfig) -> Unit,
+    onStartMatch: () -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxHeight(),
+        color = ClassicMenuPalette.PanelBg,
+        shape = RoundedCornerShape(5.dp),
+        border = BorderStroke(1.2.dp, ClassicMenuPalette.BorderLight)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Window Header + Tabs
             Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxWidth()
+                    .background(ClassicMenuPalette.PanelHeader)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                WizardStepLabels.forEachIndexed { idx, label ->
-                    val isCurrent = idx == currentStep
-                    val isDone = idx < currentStep
-                    val borderCol = when {
-                        isCurrent -> HlAmberGold
-                        isDone -> CsHudGreen.copy(alpha = 0.7f)
-                        else -> TacticalSurfaceBorder
-                    }
-                    val bgCol = when {
-                        isCurrent -> HlAmberGold.copy(alpha = 0.18f)
-                        isDone -> CsHudGreen.copy(alpha = 0.12f)
-                        else -> TacticalSurfaceElevated
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .height(40.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .testTag("wizard_step_pill_$idx")
-                            .clickable { onSelectStep(idx) },
-                        color = bgCol,
-                        border = BorderStroke(1.2.dp, borderCol),
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                Icon(
+                    imageVector = Icons.Default.MyLocation,
+                    contentDescription = null,
+                    tint = ClassicMenuPalette.AccentAmber,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = if (activeTab == MenuDialogTab.OPTIONS) "OPTIONS — CÀI ĐẶT" else "CREATE SERVER — THIẾT LẬP TRẬN ĐẤU",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MenuDialogTab.entries.forEachIndexed { idx, tab ->
+                        val selected = tab == activeTab
+                        Surface(
+                            modifier = Modifier
+                                .height(36.dp)
+                                .testTag("wizard_step_pill_$idx")
+                                .clip(RoundedCornerShape(3.dp))
+                                .clickable { onSelectTab(tab) },
+                            color = if (selected) ClassicMenuPalette.PanelBg else Color.Black.copy(alpha = 0.32f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) ClassicMenuPalette.AccentAmber.copy(alpha = 0.85f) else ClassicMenuPalette.BorderLight.copy(alpha = 0.4f)
+                            ),
+                            shape = RoundedCornerShape(3.dp)
                         ) {
-                            if (isDone) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .background(CsHudGreen),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = TacticalBackground, modifier = Modifier.size(11.dp))
-                                }
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = tab.icon,
+                                    contentDescription = tab.label,
+                                    tint = if (selected) ClassicMenuPalette.AccentAmber else TextSecondary,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = tab.label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) ClassicMenuPalette.AccentAmber else TextSecondary,
+                                    maxLines = 1
+                                )
                             }
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = when {
-                                    isCurrent -> HlAmberGold
-                                    isDone -> CsHudGreen
-                                    else -> TextSecondary
-                                },
-                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1
-                            )
                         }
                     }
                 }
             }
 
-            // Utility Buttons: Wi-Fi LAN + Touch Customizer + Settings
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            HorizontalDivider(color = ClassicMenuPalette.BorderLight)
+
+            // Active Tab Content
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(10.dp)
             ) {
-                OutlinedButton(
-                    onClick = onOpenWifiMultiplayer,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("open_wifi_multiplayer_btn"),
-                    border = BorderStroke(1.2.dp, CsHudGreen.copy(alpha = 0.85f)),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = if (isWide) 10.dp else 8.dp)
-                ) {
-                    Icon(Icons.Default.Wifi, contentDescription = "Chơi Wi-Fi LAN", tint = CsHudGreen, modifier = Modifier.size(18.dp))
-                    if (isWide) {
-                        Spacer(Modifier.width(4.dp))
-                        Text("WI-FI", color = CsHudGreen, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    }
-                }
-                OutlinedButton(
-                    onClick = onOpenTouchCustomizer,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("open_touch_customizer_button"),
-                    border = BorderStroke(1.2.dp, CtPoliceBlue.copy(alpha = 0.8f)),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = if (isWide) 12.dp else 8.dp)
-                ) {
-                    Icon(Icons.Default.Gamepad, contentDescription = "Tùy chỉnh phím", tint = CtPoliceBlue, modifier = Modifier.size(18.dp))
-                    if (isWide) {
-                        Spacer(Modifier.width(5.dp))
-                        Text("PHÍM", color = CtPoliceBlue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    }
-                }
-                IconButton(
-                    onClick = onOpenSettings,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("open_settings_button")
-                ) {
-                    Icon(Icons.Default.Settings, contentDescription = "Cài đặt", tint = TextPrimary)
+                when (activeTab) {
+                    MenuDialogTab.MAP_MODE -> MapAndModeTab(setup = setup, onUpdateSetup = onUpdateSetup)
+                    MenuDialogTab.TEAM_BOTS -> TeamAndBotsTab(setup = setup, onUpdateSetup = onUpdateSetup)
+                    MenuDialogTab.OPTIONS -> OptionsTab(touchConfig = touchConfig, onUpdateTouchConfig = onUpdateTouchConfig)
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun StepMapSelection(
-    setup: MatchSetupConfig,
-    isWide: Boolean,
-    onSelectMap: (GameMap) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .widthIn(max = 1040.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Default.Map, contentDescription = null, tint = HlAmberGold, modifier = Modifier.size(20.dp))
-                Text(
-                    text = "BƯỚC 1: CHỌN BẢN ĐỒ CHIẾN ĐẤU (${GameMap.entries.size} MAP PC)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = HlAmberGold
-                )
-            }
-            Text(
-                text = "Nhấn chọn map muốn thi đấu",
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
-            )
-        }
+            HorizontalDivider(color = ClassicMenuPalette.BorderLight.copy(alpha = 0.7f))
 
-        // Map cards row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            GameMap.entries.forEach { map ->
-                MapCard(
-                    modifier = Modifier.width(if (isWide) 196.dp else 166.dp),
-                    map = map,
-                    selected = setup.map == map,
-                    tag = "map_card_${map.mapId}",
-                    onClick = { onSelectMap(map) }
-                )
-            }
-        }
-
-        // Featured Selected Map Briefing Strip
-        val sel = setup.map
-        Card(
-            colors = CardDefaults.cardColors(containerColor = TacticalSurface),
-            border = BorderStroke(1.dp, HlAmberGold.copy(alpha = 0.45f)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+            // Footer Bar with Live Briefing & Start Button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .background(ClassicMenuPalette.PanelHeader)
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "BẢN ĐỒ ĐÃ CHỌN: ${sel.title}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = HlAmberGold
-                    )
-                    Text(
-                        text = sel.subtitleVi,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextPrimary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Surface(
-                    color = if (sel.defaultMode == GameMode.DEATHMATCH) CsHudGreen.copy(alpha = 0.16f) else HlAmberGold.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, if (sel.defaultMode == GameMode.DEATHMATCH) CsHudGreen else HlAmberGold),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = if (sel.defaultMode == GameMode.DEATHMATCH) "Gợi ý: Deathmatch" else "Gợi ý: Cổ Điển 1.0",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (sel.defaultMode == GameMode.DEATHMATCH) CsHudGreen else HlAmberGold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StepModeSelection(
-    setup: MatchSetupConfig,
-    isWide: Boolean,
-    onSelectMode: (GameMode) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .widthIn(max = 920.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Default.SportsEsports, contentDescription = null, tint = HlAmberGold, modifier = Modifier.size(20.dp))
-            Text(
-                text = "BƯỚC 2: CHỌN CHẾ ĐỘ & LUẬT CHƠI",
-                style = MaterialTheme.typography.titleMedium,
-                color = HlAmberGold
-            )
-        }
-
-        if (isWide) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                GameMode.entries.forEach { mode ->
-                    ModeStepCard(
-                        modifier = Modifier.weight(1f),
-                        mode = mode,
-                        setup = setup,
-                        selected = setup.mode == mode,
-                        onClick = { onSelectMode(mode) }
-                    )
-                }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameMode.entries.forEach { mode ->
-                    ModeStepCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        mode = mode,
-                        setup = setup,
-                        selected = setup.mode == mode,
-                        onClick = { onSelectMode(mode) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ModeStepCard(
-    modifier: Modifier,
-    mode: GameMode,
-    setup: MatchSetupConfig,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val accent = if (mode == GameMode.DEATHMATCH) CsHudGreen else HlAmberGold
-    val bullets = if (mode == GameMode.CLASSIC_RESCUE) {
-        listOf(
-            "Chia ${setup.maxRounds} Round • Freeze Time 5 giây đầu mỗi ván",
-            "Mua súng & giáp tại Buy Zone (45 giây đầu vòng)",
-            "Phe CT giải cứu con tin hoặc tiêu diệt toàn bộ địch"
-        )
-    } else {
-        listOf(
-            "Hồi sinh tức thì sau 3 giây tại vị trí ngẫu nhiên",
-            "Nhặt súng AWP, AK-47, M4A1 & hộp máu trực tiếp trên map",
-            "Đội đạt ${setup.fragLimit} mạng (Frag) trước sẽ chiến thắng"
-        )
-    }
-
-    Card(
-        modifier = modifier
-            .testTag("mode_card_${mode.name}")
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) TacticalSurfaceElevated else TacticalSurface
-        ),
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) accent else TacticalSurfaceBorder),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (setup.playerTeam == Team.COUNTER_TERRORIST) CtPoliceBlue else TerroristCrimson)
+                )
+                val modeShort = if (setup.mode == GameMode.CLASSIC_RESCUE) "Classic" else "DM"
                 Text(
-                    text = mode.titleVi,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (selected) accent else TextPrimary,
+                    text = "${setup.map.title}  •  $modeShort  •  ${setup.playerTeam.shortCode}  •  CT:${setup.ctBots} / T:${setup.terroristBots}  •  $${setup.startingMoney}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                if (selected) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = "Đã chọn", tint = accent, modifier = Modifier.size(22.dp))
-                }
-            }
-            Text(
-                text = mode.descVi,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                bullets.forEach { line ->
+                Surface(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("start_match_button")
+                        .clip(RoundedCornerShape(3.dp))
+                        .clickable(onClick = onStartMatch),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                    shape = RoundedCornerShape(3.dp),
+                    color = Color.Transparent
+                ) {
                     Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(ClassicMenuPalette.AccentAmberSoft, ClassicMenuPalette.AccentAmber)
+                                )
+                            )
+                            .padding(horizontal = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(accent)
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = line,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TextPrimary
+                            text = "BẮT ĐẦU (START)",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.5.sp,
+                            color = Color.Black,
+                            maxLines = 1
                         )
                     }
                 }
@@ -620,247 +536,356 @@ private fun ModeStepCard(
 }
 
 @Composable
-private fun StepTeamSelection(
+private fun MapAndModeTab(
     setup: MatchSetupConfig,
-    isWide: Boolean,
-    onSelectTeam: (Team) -> Unit
+    onUpdateSetup: ((MatchSetupConfig) -> MatchSetupConfig) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .widthIn(max = 940.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Default.MilitaryTech, contentDescription = null, tint = HlAmberGold, modifier = Modifier.size(20.dp))
+    Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Left: Scrollable Map List Table
+        Column(
+            modifier = Modifier
+                .widthIn(max = 215.dp)
+                .fillMaxHeight()
+                .weight(0.42f),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Text(
-                text = "BƯỚC 3: CHỌN PHE CHIẾN ĐẤU (COUNTER-STRIKE 1.6)",
-                style = MaterialTheme.typography.titleMedium,
-                color = HlAmberGold
+                text = "DANH SÁCH BẢN ĐỒ (${GameMap.entries.size})",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                color = ClassicMenuPalette.AccentAmberSoft
             )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(ClassicMenuPalette.FieldBg, RoundedCornerShape(3.dp))
+                    .border(1.dp, ClassicMenuPalette.BorderDark, RoundedCornerShape(3.dp))
+                    .verticalScroll(rememberScrollState())
+                    .padding(4.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                GameMap.entries.forEach { map ->
+                    val selected = setup.map == map
+                    val isDm = map.defaultMode == GameMode.DEATHMATCH
+                    val badgeColor = if (isDm) ClassicMenuPalette.HudGreen else ClassicMenuPalette.AccentAmber
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("map_card_${map.mapId}")
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(if (selected) ClassicMenuPalette.RowSelected else Color.White.copy(alpha = 0.02f))
+                            .border(1.dp, if (selected) ClassicMenuPalette.AccentAmber.copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(2.dp))
+                            .clickable { onUpdateSetup { it.copy(map = map, mode = map.defaultMode) } }
+                            .padding(horizontal = 9.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = map.title,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            fontFamily = FontFamily.Monospace,
+                            color = if (selected) ClassicMenuPalette.AccentAmber else TextPrimary,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (isDm) "DM" else "CS",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = badgeColor,
+                            modifier = Modifier
+                                .background(badgeColor.copy(alpha = 0.2f), RoundedCornerShape(2.dp))
+                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
         }
 
-        if (isWide) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+        // Right: Selected Map Preview + Mode Switcher
+        Column(
+            modifier = Modifier
+                .weight(0.58f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(136.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .border(1.dp, ClassicMenuPalette.BorderLight, RoundedCornerShape(3.dp))
             ) {
-                TeamStepCard(
-                    modifier = Modifier.weight(1f),
-                    team = Team.COUNTER_TERRORIST,
-                    imageRes = R.drawable.img_faction_ct_1797014728040,
-                    accent = CtPoliceBlue,
-                    loadoutText = "Vũ khí đặc trưng: M4A1 Carbine, USP .45 Giảm Thanh",
-                    selected = setup.playerTeam == Team.COUNTER_TERRORIST,
-                    tag = "team_card_ct",
-                    onClick = { onSelectTeam(Team.COUNTER_TERRORIST) }
-                )
-                TeamStepCard(
-                    modifier = Modifier.weight(1f),
-                    team = Team.TERRORIST,
-                    imageRes = R.drawable.img_faction_terrorist_1797014728159,
-                    accent = TerroristCrimson,
-                    loadoutText = "Vũ khí đặc trưng: AK-47 Kalashnikov, Glock-18",
-                    selected = setup.playerTeam == Team.TERRORIST,
-                    tag = "team_card_t",
-                    onClick = { onSelectTeam(Team.TERRORIST) }
-                )
+                MenuMapPreviewView(map = setup.map, modifier = Modifier.fillMaxSize())
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.72f))
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = setup.map.title.uppercase(Locale.ROOT),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFamily = FontFamily.Monospace,
+                        color = ClassicMenuPalette.AccentAmber,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = if (setup.map.defaultMode == GameMode.DEATHMATCH) "GỢI Ý: DEATHMATCH" else "GỢI Ý: CLASSIC 1.0",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = TextPrimary
+                    )
+                }
             }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                TeamStepCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    team = Team.COUNTER_TERRORIST,
-                    imageRes = R.drawable.img_faction_ct_1797014728040,
-                    accent = CtPoliceBlue,
-                    loadoutText = "Vũ khí đặc trưng: M4A1 Carbine, USP .45 Giảm Thanh",
-                    selected = setup.playerTeam == Team.COUNTER_TERRORIST,
-                    tag = "team_card_ct",
-                    onClick = { onSelectTeam(Team.COUNTER_TERRORIST) }
-                )
-                TeamStepCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    team = Team.TERRORIST,
-                    imageRes = R.drawable.img_faction_terrorist_1797014728159,
-                    accent = TerroristCrimson,
-                    loadoutText = "Vũ khí đặc trưng: AK-47 Kalashnikov, Glock-18",
-                    selected = setup.playerTeam == Team.TERRORIST,
-                    tag = "team_card_t",
-                    onClick = { onSelectTeam(Team.TERRORIST) }
-                )
+
+            Text(
+                text = setup.map.subtitleVi,
+                fontSize = 11.sp,
+                color = TextSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                text = "CHẾ ĐỘ CHƠI",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                color = ClassicMenuPalette.AccentAmberSoft
+            )
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GameMode.entries.forEach { mode ->
+                    val selected = setup.mode == mode
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("mode_card_${mode.name}")
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (selected) ClassicMenuPalette.RowSelected else ClassicMenuPalette.FieldBg)
+                            .border(
+                                1.dp,
+                                if (selected) ClassicMenuPalette.AccentAmber else ClassicMenuPalette.BorderLight.copy(alpha = 0.5f),
+                                RoundedCornerShape(3.dp)
+                            )
+                            .clickable { onUpdateSetup { it.copy(mode = mode) } }
+                            .padding(horizontal = 9.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = if (mode == GameMode.CLASSIC_RESCUE) "CỔ ĐIỂN 1.0" else "DEATHMATCH",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (selected) ClassicMenuPalette.AccentAmber else TextPrimary
+                        )
+                        Text(
+                            text = if (mode == GameMode.CLASSIC_RESCUE) "Round & Mua súng" else "Hồi sinh liên tục",
+                            fontSize = 9.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TeamStepCard(
+private fun TeamAndBotsTab(
+    setup: MatchSetupConfig,
+    onUpdateSetup: ((MatchSetupConfig) -> MatchSetupConfig) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TeamPortraitCard(
+                modifier = Modifier.weight(1f),
+                title = "ĐẶC NHIỆM (CT)",
+                team = Team.COUNTER_TERRORIST,
+                imageRes = R.drawable.img_faction_ct_1797014728040,
+                accent = CtPoliceBlue,
+                weaponLine = "M4A1 • USP .45",
+                selected = setup.playerTeam == Team.COUNTER_TERRORIST,
+                tag = "team_card_ct",
+                onClick = { onUpdateSetup { it.copy(playerTeam = Team.COUNTER_TERRORIST) } }
+            )
+            TeamPortraitCard(
+                modifier = Modifier.weight(1f),
+                title = "KHỦNG BỐ (T)",
+                team = Team.TERRORIST,
+                imageRes = R.drawable.img_faction_terrorist_1797014728159,
+                accent = TerroristCrimson,
+                weaponLine = "AK-47 • Glock-18",
+                selected = setup.playerTeam == Team.TERRORIST,
+                tag = "team_card_t",
+                onClick = { onUpdateSetup { it.copy(playerTeam = Team.TERRORIST) } }
+            )
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CompactStepperBox(
+                modifier = Modifier.weight(1f),
+                label = "BOT CT",
+                value = setup.ctBots,
+                accent = CtPoliceBlue,
+                onDelta = { d -> onUpdateSetup { it.copy(ctBots = (it.ctBots + d).coerceIn(0, 8)) } }
+            )
+            CompactStepperBox(
+                modifier = Modifier.weight(1f),
+                label = "BOT T",
+                value = setup.terroristBots,
+                accent = TerroristCrimson,
+                onDelta = { d -> onUpdateSetup { it.copy(terroristBots = (it.terroristBots + d).coerceIn(0, 8)) } }
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "ĐỘ KHÓ BOT",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                color = ClassicMenuPalette.AccentAmberSoft
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BotDifficulty.entries.forEach { diff ->
+                    val active = setup.difficulty == diff
+                    OptionChoiceChip(
+                        modifier = Modifier.weight(1f),
+                        label = diff.labelVi,
+                        active = active,
+                        accent = ClassicMenuPalette.AccentAmber,
+                        onClick = { onUpdateSetup { it.copy(difficulty = diff) } }
+                    )
+                }
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "TIỀN KHỞI ĐẦU",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = ClassicMenuPalette.AccentAmberSoft
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(800, 1600, 16000).forEach { cash ->
+                        OptionChoiceChip(
+                            modifier = Modifier.weight(1f),
+                            label = "$$cash",
+                            active = setup.startingMoney == cash,
+                            accent = ClassicMenuPalette.HudGreen,
+                            mono = true,
+                            onClick = { onUpdateSetup { it.copy(startingMoney = cash) } }
+                        )
+                    }
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val isClassic = setup.mode == GameMode.CLASSIC_RESCUE
+                Text(
+                    text = if (isClassic) "SỐ VÒNG ĐẤU" else "GIỚI HẠN FRAG",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = ClassicMenuPalette.AccentAmberSoft
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (isClassic) {
+                        listOf(7, 15, 25).forEach { r ->
+                            OptionChoiceChip(
+                                modifier = Modifier.weight(1f),
+                                label = "$r",
+                                active = setup.maxRounds == r,
+                                accent = ClassicMenuPalette.AccentAmber,
+                                mono = true,
+                                onClick = { onUpdateSetup { it.copy(maxRounds = r) } }
+                            )
+                        }
+                    } else {
+                        listOf(20, 30, 50).forEach { f ->
+                            OptionChoiceChip(
+                                modifier = Modifier.weight(1f),
+                                label = "$f",
+                                active = setup.fragLimit == f,
+                                accent = ClassicMenuPalette.AccentAmber,
+                                mono = true,
+                                onClick = { onUpdateSetup { it.copy(fragLimit = f) } }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamPortraitCard(
     modifier: Modifier,
+    title: String,
     team: Team,
     imageRes: Int,
     accent: Color,
-    loadoutText: String,
+    weaponLine: String,
     selected: Boolean,
     tag: String,
     onClick: () -> Unit
 ) {
-    Card(
+    Row(
         modifier = modifier
             .testTag(tag)
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) accent.copy(alpha = 0.16f) else TacticalSurface
-        ),
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) accent else TacticalSurfaceBorder),
-        shape = RoundedCornerShape(14.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(if (selected) accent.copy(alpha = 0.16f) else ClassicMenuPalette.FieldBg)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) accent else ClassicMenuPalette.BorderLight.copy(alpha = 0.45f), RoundedCornerShape(3.dp))
+            .clickable(onClick = onClick)
+            .padding(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
+        Image(
+            painter = painterResource(id = imageRes),
+            contentDescription = title,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Image(
-                painter = painterResource(id = imageRes),
-                contentDescription = team.displayNameVi,
-                modifier = Modifier
-                    .size(width = 88.dp, height = 114.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(1.5.dp, accent.copy(alpha = 0.75f), RoundedCornerShape(10.dp)),
-                contentScale = ContentScale.Crop
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        color = accent.copy(alpha = 0.2f),
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Text(
-                            text = "PHE ${team.shortCode}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = accent,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
-                    if (selected) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = "Đã chọn", tint = accent, modifier = Modifier.size(22.dp))
-                    }
-                }
-                Text(
-                    text = team.displayNameVi,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
-                    maxLines = 2
-                )
-                Text(
-                    text = team.squadSubtitleVi,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = accent,
-                    maxLines = 2
-                )
-                Text(
-                    text = loadoutText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary,
-                    maxLines = 2
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StepBotAndLaunch(
-    setup: MatchSetupConfig,
-    isWide: Boolean,
-    onUpdateSetup: ((MatchSetupConfig) -> MatchSetupConfig) -> Unit,
-    onJumpToStep: (Int) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .widthIn(max = 940.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Default.SmartToy, contentDescription = null, tint = HlAmberGold, modifier = Modifier.size(20.dp))
+                .size(width = 56.dp, height = 72.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .border(1.dp, accent.copy(alpha = 0.8f), RoundedCornerShape(3.dp))
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = "BƯỚC 4: THIẾT LẬP BOT, TIỀN KHỞI ĐẦU & XÁC NHẬN",
-                style = MaterialTheme.typography.titleMedium,
-                color = HlAmberGold
-            )
-        }
-
-        // Quick Match Summary Pills (clickable to jump back and change)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SummaryPill(
-                label = "Map: ${setup.map.title}",
-                accent = HlAmberGold,
-                onClick = { onJumpToStep(0) }
-            )
-            SummaryPill(
-                label = if (setup.mode == GameMode.DEATHMATCH) "Chế độ: Deathmatch" else "Chế độ: Cổ Điển 1.0",
-                accent = CsHudGreen,
-                onClick = { onJumpToStep(1) }
-            )
-            val teamAccent = if (setup.playerTeam == Team.COUNTER_TERRORIST) CtPoliceBlue else TerroristCrimson
-            SummaryPill(
-                label = "Phe: ${setup.playerTeam.displayNameVi}",
-                accent = teamAccent,
-                onClick = { onJumpToStep(2) }
-            )
-        }
-
-        BotSettingsCard(setup = setup, isWide = isWide, onUpdateSetup = onUpdateSetup)
-    }
-}
-
-@Composable
-private fun SummaryPill(
-    label: String,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick),
-        color = TacticalSurfaceElevated,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
-        shape = RoundedCornerShape(10.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(accent)
+                text = title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Black,
+                color = if (selected) accent else TextPrimary,
+                maxLines = 1
             )
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = TextPrimary,
+                text = team.squadSubtitleVi,
+                fontSize = 9.sp,
+                color = TextSecondary,
+                maxLines = 2
+            )
+            Text(
+                text = weaponLine,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                color = accent,
                 maxLines = 1
             )
         }
@@ -868,387 +893,236 @@ private fun SummaryPill(
 }
 
 @Composable
-private fun BotSettingsCard(
-    setup: MatchSetupConfig,
-    isWide: Boolean,
-    onUpdateSetup: ((MatchSetupConfig) -> MatchSetupConfig) -> Unit
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = TacticalSurface),
-        border = BorderStroke(1.dp, TacticalSurfaceBorder),
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                BotCounterControl(
-                    modifier = Modifier.weight(1f),
-                    label = "Bot Đặc Nhiệm (CT)",
-                    count = setup.ctBots,
-                    accent = CtPoliceBlue,
-                    onChange = { n -> onUpdateSetup { it.copy(ctBots = n.coerceIn(0, 7)) } }
-                )
-                BotCounterControl(
-                    modifier = Modifier.weight(1f),
-                    label = "Bot Khủng Bố (T)",
-                    count = setup.terroristBots,
-                    accent = TerroristCrimson,
-                    onChange = { n -> onUpdateSetup { it.copy(terroristBots = n.coerceIn(0, 7)) } }
-                )
-            }
-
-            if (isWide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("ĐỘ KHÓ BOT", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        DifficultyChipsRow(setup = setup, onUpdateSetup = onUpdateSetup)
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("TIỀN KHỞI ĐẦU", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        StartingCashChipsRow(setup = setup, onUpdateSetup = onUpdateSetup)
-                    }
-                }
-            } else {
-                Text("ĐỘ KHÓ BOT", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                DifficultyChipsRow(setup = setup, onUpdateSetup = onUpdateSetup)
-                Text("TIỀN KHỞI ĐẦU", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                StartingCashChipsRow(setup = setup, onUpdateSetup = onUpdateSetup)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DifficultyChipsRow(
-    setup: MatchSetupConfig,
-    onUpdateSetup: ((MatchSetupConfig) -> MatchSetupConfig) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        BotDifficulty.entries.forEach { diff ->
-            val active = setup.difficulty == diff
-            FilterChip(
-                selected = active,
-                onClick = { onUpdateSetup { it.copy(difficulty = diff) } },
-                label = { Text(diff.labelVi, style = MaterialTheme.typography.labelSmall) },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = HlAmberGold.copy(alpha = 0.22f),
-                    selectedLabelColor = HlAmberGold
-                )
-            )
-        }
-    }
-}
-
-@Composable
-private fun StartingCashChipsRow(
-    setup: MatchSetupConfig,
-    onUpdateSetup: ((MatchSetupConfig) -> MatchSetupConfig) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        listOf(800, 1600, 16000).forEach { cash ->
-            val active = setup.startingMoney == cash
-            FilterChip(
-                selected = active,
-                onClick = { onUpdateSetup { it.copy(startingMoney = cash) } },
-                label = {
-                    Text(
-                        text = "$$cash",
-                        color = if (active) CsHudGreen else TextSecondary,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = CsHudGreen.copy(alpha = 0.20f)
-                )
-            )
-        }
-    }
-}
-
-@Composable
-private fun WizardBottomBar(
-    currentStep: Int,
-    setup: MatchSetupConfig,
-    onPrev: () -> Unit,
-    onNext: () -> Unit,
-    onStartMatch: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (currentStep > 0) {
-            OutlinedButton(
-                onClick = onPrev,
-                modifier = Modifier
-                    .height(48.dp)
-                    .testTag("wizard_prev_btn"),
-                border = BorderStroke(1.5.dp, TacticalSurfaceBorder),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Quay Lại", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
-            }
-        } else {
-            Text(
-                text = "Bước 1/4 • Đã chọn: ${setup.map.title}",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(Modifier.width(12.dp))
-
-        if (currentStep < WizardStepLabels.lastIndex) {
-            Button(
-                onClick = onNext,
-                modifier = Modifier
-                    .height(48.dp)
-                    .widthIn(min = 160.dp)
-                    .testTag("wizard_next_btn"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = HlAmberGold,
-                    contentColor = TacticalBackground
-                ),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 18.dp)
-            ) {
-                Text("Tiếp Theo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        } else {
-            Button(
-                onClick = onStartMatch,
-                modifier = Modifier
-                    .height(50.dp)
-                    .widthIn(min = 210.dp)
-                    .testTag("start_match_button"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = HlAmberGold,
-                    contentColor = TacticalBackground
-                ),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp)
-            ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("VÀO TRẬN (PLAY)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun MapCard(
-    modifier: Modifier,
-    map: GameMap,
-    selected: Boolean,
-    tag: String,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = modifier
-            .testTag(tag)
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) TacticalSurfaceElevated else TacticalSurface
-        ),
-        border = BorderStroke(2.dp, if (selected) HlAmberGold else TacticalSurfaceBorder),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(98.dp)
-            ) {
-                when (map) {
-                    GameMap.CS_ITALY -> {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_map_italy),
-                            contentDescription = "cs_italy preview",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                    GameMap.DE_DUST2 -> {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawRect(
-                                Brush.verticalGradient(listOf(Color(0xFF4D79A8), Color(0xFFD6B47B), Color(0xFFB58C52)))
-                            )
-                            drawRect(Color(0xFFC29A61), Offset(0f, size.height * 0.36f), Size(size.width * 0.34f, size.height * 0.64f))
-                            drawRect(Color(0xFFB4874C), Offset(size.width * 0.64f, size.height * 0.28f), Size(size.width * 0.36f, size.height * 0.72f))
-                            drawRect(Color(0xFF5D422A), Offset(size.width * 0.38f, size.height * 0.44f), Size(size.width * 0.11f, size.height * 0.42f))
-                            drawRect(Color(0xFF5D422A), Offset(size.width * 0.51f, size.height * 0.44f), Size(size.width * 0.11f, size.height * 0.42f))
-                            drawRect(Color(0xFF8B6135), Offset(size.width * 0.70f, size.height * 0.58f), Size(size.width * 0.18f, size.height * 0.32f))
-                        }
-                    }
-                    GameMap.CS_ASSAULT -> {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawRect(
-                                Brush.verticalGradient(listOf(Color(0xFF1A222D), Color(0xFF28303A), Color(0xFF171A20)))
-                            )
-                            drawRect(Color(0xFF6B3228), Offset(size.width * 0.12f, size.height * 0.18f), Size(size.width * 0.76f, size.height * 0.72f))
-                            drawRect(Color(0xFF3E4A56), Offset(size.width * 0.34f, size.height * 0.36f), Size(size.width * 0.32f, size.height * 0.54f))
-                            for (i in 1..4) {
-                                val ly = size.height * (0.36f + i * 0.10f)
-                                drawLine(Color(0xFF232B34), Offset(size.width * 0.34f, ly), Offset(size.width * 0.66f, ly), strokeWidth = 2f)
-                            }
-                            drawRect(Color(0xFF9EAAB8), Offset(0f, size.height * 0.28f), Size(size.width, size.height * 0.06f))
-                        }
-                    }
-                    GameMap.FY_ICEWORLD -> {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawRect(
-                                Brush.verticalGradient(listOf(Color(0xFF1A3C5E), Color(0xFF59B6E0), Color(0xFF9EE4FA)))
-                            )
-                            drawRect(Color(0xCC5BC4EC), Offset(size.width * 0.14f, size.height * 0.24f), Size(size.width * 0.18f, size.height * 0.56f))
-                            drawRect(Color(0xCC7DD9F8), Offset(size.width * 0.41f, size.height * 0.32f), Size(size.width * 0.18f, size.height * 0.48f))
-                            drawRect(Color(0xCC5BC4EC), Offset(size.width * 0.68f, size.height * 0.24f), Size(size.width * 0.18f, size.height * 0.56f))
-                        }
-                    }
-                    GameMap.DM_CROSSFIRE -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(0xFF1F2630), Color(0xFF3A2D22), Color(0xFF161B22))
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Default.Security, contentDescription = null, tint = HlAmberGold, modifier = Modifier.size(22.dp))
-                                Text("BUNKER ARENA", style = MaterialTheme.typography.labelLarge, color = HlAmberGold)
-                            }
-                        }
-                    }
-                    GameMap.CS_MANSION -> {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawRect(
-                                Brush.verticalGradient(listOf(Color(0xFF172742), Color(0xFF3B4F6B), Color(0xFF282E38)))
-                            )
-                            // Estate roof & main 2-story mansion facade
-                            drawRect(Color(0xFF8C3E2B), Offset(size.width * 0.14f, size.height * 0.22f), Size(size.width * 0.72f, size.height * 0.10f))
-                            drawRect(Color(0xFFD5C4A1), Offset(size.width * 0.18f, size.height * 0.32f), Size(size.width * 0.64f, size.height * 0.56f))
-                            // Center arched gate & upstairs balcony windows
-                            drawRect(Color(0xFF3A2B22), Offset(size.width * 0.43f, size.height * 0.54f), Size(size.width * 0.14f, size.height * 0.34f))
-                            drawRect(Color(0xFFFFC15E), Offset(size.width * 0.26f, size.height * 0.40f), Size(size.width * 0.08f, size.height * 0.14f))
-                            drawRect(Color(0xFFFFC15E), Offset(size.width * 0.46f, size.height * 0.37f), Size(size.width * 0.08f, size.height * 0.12f))
-                            drawRect(Color(0xFFFFC15E), Offset(size.width * 0.66f, size.height * 0.40f), Size(size.width * 0.08f, size.height * 0.14f))
-                            // Underground sewer tunnel arch accent below ground
-                            drawRect(Color(0xFF14181F), Offset(0f, size.height * 0.84f), Size(size.width, size.height * 0.16f))
-                            drawRect(Color(0xFF3FA9F5), Offset(size.width * 0.20f, size.height * 0.89f), Size(size.width * 0.60f, size.height * 0.05f))
-                        }
-                    }
-                }
-                Surface(
-                    color = Color(0xCC090C12),
-                    shape = RoundedCornerShape(4.dp),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                ) {
-                    Text(
-                        text = if (map.defaultMode == GameMode.DEATHMATCH) "DM" else "CLASSIC",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (map.defaultMode == GameMode.DEATHMATCH) CsHudGreen else HlAmberGold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-                if (selected) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Đã chọn",
-                        tint = HlAmberGold,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(6.dp)
-                            .size(20.dp)
-                    )
-                }
-            }
-            Column(modifier = Modifier.padding(10.dp)) {
-                Text(
-                    text = map.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (selected) HlAmberGold else TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = map.subtitleVi,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BotCounterControl(
+private fun CompactStepperBox(
     modifier: Modifier,
     label: String,
-    count: Int,
+    value: Int,
     accent: Color,
-    onChange: (Int) -> Unit
+    onDelta: (Int) -> Unit
 ) {
-    Surface(
-        modifier = modifier,
-        color = TacticalSurfaceElevated,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(3.dp))
+            .background(ClassicMenuPalette.FieldBg)
+            .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(3.dp))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = accent)
-                Text("$count Bot", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                color = accent
+            )
+            Text(
+                text = "$value Bot",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = TextPrimary
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .clickable { onDelta(-1) },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = "Giảm bot", tint = TextPrimary, modifier = Modifier.size(16.dp))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onChange(count - 1) }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Remove, contentDescription = "Giảm bot", tint = TextPrimary, modifier = Modifier.size(20.dp))
-                }
-                IconButton(onClick = { onChange(count + 1) }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Add, contentDescription = "Tăng bot", tint = accent, modifier = Modifier.size(20.dp))
-                }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(accent.copy(alpha = 0.18f))
+                    .clickable { onDelta(1) },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Tăng bot", tint = accent, modifier = Modifier.size(16.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun OptionChoiceChip(
+    modifier: Modifier,
+    label: String,
+    active: Boolean,
+    accent: Color,
+    mono: Boolean = false,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .height(34.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(if (active) accent.copy(alpha = 0.22f) else ClassicMenuPalette.FieldBg)
+            .border(1.dp, if (active) accent else ClassicMenuPalette.BorderLight.copy(alpha = 0.4f), RoundedCornerShape(3.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+            color = if (active) accent else TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun OptionsTab(
+    touchConfig: TouchHudConfig,
+    onUpdateTouchConfig: (TouchHudConfig) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ClassicMenuPalette.FieldBg, RoundedCornerShape(3.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Độ nhạy xoay:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text(
+                text = String.format(Locale.US, "%.1fx", touchConfig.lookSensitivity),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = FontFamily.Monospace,
+                color = ClassicMenuPalette.AccentAmber
+            )
+            Slider(
+                value = touchConfig.lookSensitivity,
+                onValueChange = { onUpdateTouchConfig(touchConfig.copy(lookSensitivity = it)) },
+                valueRange = 0.4f..2.2f,
+                modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(
+                    thumbColor = ClassicMenuPalette.AccentAmber,
+                    activeTrackColor = ClassicMenuPalette.AccentAmber
+                )
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ClassicMenuPalette.FieldBg, RoundedCornerShape(3.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            OptionSwitchRow(
+                modifier = Modifier.weight(1f),
+                label = "Hỗ trợ khóa mục tiêu",
+                checked = touchConfig.autoAimLock,
+                onCheckedChange = { onUpdateTouchConfig(touchConfig.copy(autoAimLock = it)) }
+            )
+            OptionSwitchRow(
+                modifier = Modifier.weight(1f),
+                label = "Âm thanh hiệu ứng",
+                checked = touchConfig.soundEnabled,
+                onCheckedChange = { onUpdateTouchConfig(touchConfig.copy(soundEnabled = it)) }
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ClassicMenuPalette.FieldBg, RoundedCornerShape(3.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            OptionSwitchRow(
+                modifier = Modifier.weight(1f),
+                label = "Hiển thị FPS",
+                checked = touchConfig.showFps,
+                onCheckedChange = { onUpdateTouchConfig(touchConfig.copy(showFps = it)) }
+            )
+            OptionSwitchRow(
+                modifier = Modifier.weight(1f),
+                label = "Chế độ tay trái",
+                checked = touchConfig.leftHandedMode,
+                onCheckedChange = { onUpdateTouchConfig(touchConfig.copy(leftHandedMode = it)) }
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ClassicMenuPalette.FieldBg, RoundedCornerShape(3.dp))
+                .border(1.dp, ClassicMenuPalette.HudGreen.copy(alpha = 0.4f), RoundedCornerShape(3.dp))
+                .padding(9.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = "THÔNG TIN BẢN CẬP NHẬT (IN-PLACE UPDATE)",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                color = ClassicMenuPalette.HudGreen
+            )
+            Text(
+                text = "Phiên bản: ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                color = TextPrimary
+            )
+            Text(
+                text = "Package ID cố định: ${BuildConfig.APPLICATION_ID}",
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                color = TextSecondary
+            )
+            Text(
+                text = "Cài bản APK mới cùng chữ ký debug keystore cố định sẽ tự động cập nhật đè lên bản cũ và giữ nguyên nút bấm, cài đặt.",
+                fontSize = 9.sp,
+                color = TextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun OptionSwitchRow(
+    modifier: Modifier,
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            color = TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.Black,
+                checkedTrackColor = ClassicMenuPalette.HudGreen
+            )
+        )
     }
 }

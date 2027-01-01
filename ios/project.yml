@@ -8,8 +8,8 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     PRODUCT_NAME: "StrikeIOS"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "100"
     TARGETED_DEVICE_FAMILY: "1,2"
     SUPPORTS_MACCATALYST: "NO"
 targets:
@@ -25,9 +25,11 @@ targets:
         buildPhase: resources
     settings:
       base:
+        # FIXED Bundle ID so every new IPA installs over the previous app as an in-place update
         PRODUCT_BUNDLE_IDENTIFIER: com.aistudio.strikeclassic.ios
         INFOPLIST_FILE: StrikeIOS/Info.plist
         GENERATE_INFOPLIST_FILE: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_BITCODE: "NO"
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
     frameworks:

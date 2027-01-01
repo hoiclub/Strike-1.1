@@ -54,6 +54,8 @@
     <array>
         <string>_halflife10._tcp</string>
     </array>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
     <key>UIAppFonts</key>
     <array/>
 </dict>

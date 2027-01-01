@@ -23,7 +23,11 @@ struct StrikeApp: App {
 @MainActor
 final class StrikeCoordinator: ObservableObject {
     @Published var currentScreen: AppScreenRoute = .mainMenu
-    @Published var setup: MatchSetupConfig = MatchSetupConfig()
+    @Published var setup: MatchSetupConfig = MatchSetupStore.load() {
+        didSet {
+            MatchSetupStore.save(setup)
+        }
+    }
     @Published var sensitivity: Float = 1.0
     @Published var autoAimEnabled: Bool = true
     @Published var soundEnabled: Bool = true

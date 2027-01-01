@@ -16,8 +16,21 @@ android {
     applicationId = "com.aistudio.strikeclassic.kosqfw"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    val versionPropsFile = rootProject.file("version.properties")
+    val defaultVersionName = if (versionPropsFile.exists()) {
+      versionPropsFile.readLines()
+        .firstOrNull { it.startsWith("VERSION_NAME=") }
+        ?.substringAfter("=")?.trim()
+        ?.takeIf { it.isNotEmpty() } ?: "1.1.0"
+    } else "1.1.0"
+    val defaultBuildOffset = if (versionPropsFile.exists()) {
+      versionPropsFile.readLines()
+        .firstOrNull { it.startsWith("BUILD_OFFSET=") }
+        ?.substringAfter("=")?.trim()?.toIntOrNull() ?: 100
+    } else 100
+
+    versionCode = (project.findProperty("strikeVersionCode") as String?)?.toIntOrNull() ?: defaultBuildOffset
+    versionName = (project.findProperty("strikeVersionName") as String?) ?: defaultVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

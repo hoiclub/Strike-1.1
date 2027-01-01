@@ -78,7 +78,9 @@ class MainActivity : ComponentActivity() {
                                 onStartMatch = vm::startMatch,
                                 onOpenTouchCustomizer = { vm.openTouchCustomizer(fromGame = false, openSettingsTab = false) },
                                 onOpenSettings = { vm.openTouchCustomizer(fromGame = false, openSettingsTab = true) },
-                                onOpenWifiMultiplayer = vm::openWifiLobby
+                                onOpenWifiMultiplayer = vm::openWifiLobby,
+                                touchConfig = touchConfig,
+                                onUpdateTouchConfig = vm::updateTouchHudConfig
                             )
                         }
                         AppScreen.CUSTOMIZE_CONTROLS -> {
@@ -132,7 +134,9 @@ class MainActivity : ComponentActivity() {
                                     onStartMatch = vm::startMatch,
                                     onOpenTouchCustomizer = { vm.openTouchCustomizer(fromGame = false, openSettingsTab = false) },
                                     onOpenSettings = { vm.openTouchCustomizer(fromGame = false, openSettingsTab = true) },
-                                    onOpenWifiMultiplayer = vm::openWifiLobby
+                                    onOpenWifiMultiplayer = vm::openWifiLobby,
+                                    touchConfig = touchConfig,
+                                    onUpdateTouchConfig = vm::updateTouchHudConfig
                                 )
                             }
                         }
