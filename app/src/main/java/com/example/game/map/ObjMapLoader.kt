@@ -1043,12 +1043,6 @@ object ObjMapLoader {
             return null
         }
 
-        // Lower stone foundation plinth strictly along flat street ground level (z >= 32.5f, y = 0..2.25m)
-        if (mz >= 32.5f && y0 in -0.25f..1.45f && y1 <= 2.25f) {
-            setColor(out, 1.0f, 1.0f, 1.0f, MAT_STONE_PLINTH)
-            return null
-        }
-
         // West Cellar tunnel walls (brightened stone plinth)
         if (mx <= -18f && mz <= -38f && my < 5.6f) {
             setColor(out, 1.0f, 1.0f, 1.0f, MAT_STONE_PLINTH)

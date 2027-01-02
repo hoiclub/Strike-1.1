@@ -626,10 +626,10 @@ enum ProceduralTextures {
                 }
                 addPixelNoise(g, size: size, pixelSize: 2, count: 2400, amplitude: 12, rnd: &rnd)
 
-            case 5: // Rough Stacked Drystone Rubble Masonry (refs #1 & #5)
-                hex(0x292420).setFill()
+            case 5: // Harmonized Stacked Limestone Rubble Masonry (blends with pale stucco walls & cobblestone road)
+                hex(0x524D45).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
-                let sPal = [0x9E9584, 0x7B7668, 0x968368, 0x5C564D, 0x84817B, 0xB1A797, 0x6F665B, 0x8F8473]
+                let sPal = [0xA8A298, 0x8F8A80, 0xB3ABA0, 0x7A756C, 0x99948B, 0xBFB8AC, 0x857E74, 0xA29B8F]
                 let rows = 6, rowH = size / rows
                 for r in 0..<rows {
                     let yBase = r * rowH
@@ -644,11 +644,11 @@ enum ProceduralTextures {
                         let br = ((hx >> 16) & 0xFF) + j, bg = ((hx >> 8) & 0xFF) + j, bb = (hx & 0xFF) + j
                         rgb(br, bg, bb).setFill()
                         UIBezierPath(roundedRect: CGRect(x: x0, y: y0, width: max(6, x1 - x0), height: max(6, y1 - y0)), cornerRadius: 4).fill()
-                        rgb(br + 24, bg + 22, bb + 18).setFill()
+                        rgb(br + 18, bg + 16, bb + 14).setFill()
                         g.fill(CGRect(x: x0 + 2, y: y0, width: max(2, x1 - x0 - 4), height: 3))
-                        rgb(br - 28, bg - 26, bb - 24).setFill()
+                        rgb(br - 20, bg - 18, bb - 16).setFill()
                         g.fill(CGRect(x: x0 + 1, y: y1 - 3, width: max(2, x1 - x0 - 2), height: 3))
-                        rgba(55, 48, 38, 46).setFill()
+                        rgba(66, 62, 56, 38).setFill()
                         g.fill(CGRect(x: x0 + 5, y: y0 + 8, width: max(1, x1 - x0 - 11), height: 3))
                         x += w
                     }

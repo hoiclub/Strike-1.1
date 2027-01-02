@@ -171,12 +171,12 @@ struct GameSceneView: UIViewRepresentable {
             ambient.light?.intensity = 560
             scene.rootNode.addChildNode(ambient)
 
-            // Primary Afternoon Sun (warm golden Mediterranean sun from (0.55, 0.72, 0.42))
+            // Primary Afternoon Sun (neutralized sunlit Mediterranean daylight, synced with Android)
             let sun = SCNNode()
             sun.light = SCNLight()
             sun.light?.type = .directional
-            sun.light?.color = UIColor(red: 1.0, green: 0.88, blue: 0.66, alpha: 1)
-            sun.light?.intensity = 1020
+            sun.light?.color = UIColor(red: 1.0, green: 0.95, blue: 0.86, alpha: 1)
+            sun.light?.intensity = 980
             sun.position = SCNVector3(0.55, 0.72, 0.42)
             sun.look(at: SCNVector3(0, 0, 0))
             scene.rootNode.addChildNode(sun)
@@ -185,7 +185,7 @@ struct GameSceneView: UIViewRepresentable {
             let bounceFill = SCNNode()
             bounceFill.light = SCNLight()
             bounceFill.light?.type = .directional
-            bounceFill.light?.color = UIColor(red: 0.83, green: 0.85, blue: 0.90, alpha: 1)
+            bounceFill.light?.color = UIColor(red: 0.83, green: 0.86, blue: 0.92, alpha: 1)
             bounceFill.light?.intensity = 330
             bounceFill.position = SCNVector3(-0.55, 0.35, -0.42)
             bounceFill.look(at: SCNVector3(0, 0, 0))
@@ -803,21 +803,29 @@ struct GameSceneView: UIViewRepresentable {
         vec3 wn = normalize((u_inverseViewTransform * vec4(_surface.normal, 0.0)).xyz);
         if (abs(wn.y) < 0.35) {
             float baseY = -999.0;
-            if (wp.z >= 32.5) {
+            if (wp.y >= -0.25 && wp.y <= 0.72 &&
+                wp.x >= -24.5 && wp.x <= -3.5 && wp.z >= 27.5) {
                 baseY = 0.0;
-            } else if (wp.x >= 1.0 && wp.x <= 26.5 && wp.z <= -46.5) {
-                baseY = 6.10;
-            } else if (
-                (wp.x >= -28.5 && wp.x <= -20.0 && wp.z >= -5.0 && wp.z <= 20.5) ||
-                (wp.x >= -11.5 && wp.x <= 24.5 && wp.z >= -17.5 && wp.z <= 20.5) ||
-                (wp.x >= -7.5 && wp.x <= 14.0 && wp.z >= -52.5 && wp.z < -17.5)
-            ) {
+            } else if (wp.y >= 1.78 && wp.y <= 2.75 && (
+                (wp.x >= -28.5 && wp.x <= 28.5 && wp.z >= -29.0 && wp.z <= 21.0) ||
+                (wp.x >= -28.5 && wp.x <= 14.5 && wp.z >= -60.5 && wp.z < -29.0) ||
+                (wp.x >= -28.5 && wp.x <= -3.5 && wp.z > 21.0 && wp.z <= 32.5) ||
+                (wp.x >= -28.5 && wp.x <= -19.5 && wp.z > 32.5 && wp.z <= 53.0) ||
+                (wp.x >= -36.5 && wp.x < -28.5 && wp.z >= -52.5 && wp.z <= -3.0)
+            )) {
                 baseY = 2.03;
+            } else if (wp.y >= 5.85 && wp.y <= 6.82 && (
+                (wp.x >= -24.5 && wp.x <= 28.5 && wp.z >= -68.0 && wp.z <= -44.0) ||
+                (wp.x >= -40.5 && wp.x <= -3.5 && wp.z > -44.0 && wp.z <= -3.5) ||
+                (wp.x >= 1.5 && wp.x <= 24.5 && wp.z >= -10.0 && wp.z <= 4.5)
+            )) {
+                baseY = 6.10;
             }
             if (baseY > -100.0) {
+                vec3 baseWall = _surface.diffuse.rgb;
                 float h = wp.y - baseY;
-                if (h >= -0.25 && h <= 1.88) {
-                    float rowF = h * 3.4;
+                if (h >= -0.25 && h <= 0.62) {
+                    float rowF = h * 4.8;
                     float row = floor(rowF);
                     float rowFrac = fract(rowF);
                     float rowSeed = fract(sin(row * 91.73) * 43758.5453);
@@ -832,19 +840,21 @@ struct GameSceneView: UIViewRepresentable {
                     float mortarY = smoothstep(0.05, 0.13, by) * smoothstep(0.05, 0.13, 1.0 - by);
                     float mortar = mortarX * mortarY;
                     float tone = fract(sin(dot(vec2(col, row), vec2(12.9898, 78.233))) * 43758.5453);
-                    vec3 stoneCol = vec3(0.68, 0.63, 0.54);
-                    if (tone < 0.20) stoneCol = vec3(0.35, 0.34, 0.29);
-                    else if (tone < 0.42) stoneCol = vec3(0.49, 0.48, 0.41);
-                    else if (tone < 0.64) stoneCol = vec3(0.55, 0.53, 0.50);
-                    else if (tone < 0.84) stoneCol = vec3(0.62, 0.53, 0.42);
-                    float topHi = smoothstep(0.72, 0.92, by) * 0.11;
-                    float botSh = (1.0 - smoothstep(0.08, 0.28, by)) * 0.17;
-                    float grain = (fract(sin(dot(vec2(uCoord * 9.0, h * 21.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.08;
+                    vec3 stoneCol = vec3(0.75, 0.72, 0.67);
+                    if (tone < 0.22) stoneCol = vec3(0.51, 0.49, 0.45);
+                    else if (tone < 0.45) stoneCol = vec3(0.59, 0.57, 0.52);
+                    else if (tone < 0.68) stoneCol = vec3(0.66, 0.64, 0.59);
+                    else if (tone < 0.86) stoneCol = vec3(0.71, 0.66, 0.60);
+                    stoneCol *= mix(vec3(1.0), clamp(baseWall * 1.12, vec3(0.80), vec3(1.08)), 0.30);
+                    float topHi = smoothstep(0.72, 0.92, by) * 0.08;
+                    float botSh = (1.0 - smoothstep(0.08, 0.28, by)) * 0.11;
+                    float grain = (fract(sin(dot(vec2(uCoord * 9.0, h * 21.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.06;
                     stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
-                    vec3 mortarCol = vec3(0.173, 0.149, 0.129);
+                    vec3 mortarCol = vec3(0.32, 0.30, 0.27);
                     _surface.diffuse.rgb = mix(mortarCol, stoneCol, mortar);
-                } else if (h > 1.88 && h <= 2.04) {
-                    _surface.diffuse.rgb = (h <= 1.96) ? vec3(0.812, 0.769, 0.682) : vec3(0.929, 0.894, 0.812);
+                } else if (h > 0.62 && h <= 0.68) {
+                    vec3 capCol = (h <= 0.65) ? vec3(0.82, 0.80, 0.76) : vec3(0.90, 0.88, 0.84);
+                    _surface.diffuse.rgb = capCol * mix(vec3(1.0), clamp(baseWall * 1.10, vec3(0.84), vec3(1.06)), 0.22);
                 }
             }
         }

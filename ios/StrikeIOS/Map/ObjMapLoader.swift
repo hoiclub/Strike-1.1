@@ -418,8 +418,8 @@ enum ObjMapLoader {
                                 } else if mx >= -27.5 && mx <= -17.0 && mz >= 40.0 && mz <= 56.0 && my <= 3.1 {
                                     matCode = 5; r = 1.0; g = 1.0; b = 1.0
                                 } else {
-                                    // Lower stone foundation plinth strictly along flat street ground level (z >= 32.5, y = 0..2.25m)
-                                    if (mz >= 32.5 && y0 >= -0.25 && y0 <= 1.45 && y1 <= 2.25) || (mx <= -18 && mz <= -38 && my < 5.6) {
+                                    // West Cellar tunnel walls (brightened stone plinth); CT Spawn uses uniform low 0.68m shader wainscot
+                                    if mx <= -18 && mz <= -38 && my < 5.6 {
                                         matCode = 5; r = 1.0; g = 1.0; b = 1.0
                                     } else {
                                         // 11. Varied Mediterranean Stucco House Facades (muted sun-bleached CS 1.6 cs_italy palette)

@@ -1293,12 +1293,12 @@ object TextureAtlasBuilder {
                 addPixelNoise(canvas, paint, size, 2, 2400, 12, rnd)
             }
 
-            // 5: Rough Stacked Drystone Rubble Masonry (authentic CS 1.6 cs_italy foundation plinths, ref #1 & #5)
+            // 5: Harmonized Stacked Limestone Rubble Masonry (blends with pale stucco walls & cobblestone road)
             5 -> {
-                canvas.drawColor(Color.parseColor("#292420"))
+                canvas.drawColor(Color.parseColor("#524D45"))
                 val stonePalette = intArrayOf(
-                    0x9E9584, 0x7B7668, 0x968368, 0x5C564D,
-                    0x84817B, 0xB1A797, 0x6F665B, 0x8F8473
+                    0xA8A298, 0x8F8A80, 0xB3ABA0, 0x7A756C,
+                    0x99948B, 0xBFB8AC, 0x857E74, 0xA29B8F
                 )
                 val rows = 6
                 val rowH = size / rows // 42
@@ -1323,13 +1323,13 @@ object TextureAtlasBuilder {
                         stonePaint.color = rgb(br, bg, bb)
                         canvas.drawRoundRect(RectF(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat()), 4f, 4f, stonePaint)
                         // Top sunlit limestone bevel
-                        stonePaint.color = rgb(br + 24, bg + 22, bb + 18)
+                        stonePaint.color = rgb(br + 18, bg + 16, bb + 14)
                         canvas.drawRect((x0 + 2).toFloat(), y0.toFloat(), (x1 - 2).toFloat(), (y0 + 3).toFloat(), stonePaint)
                         // Bottom undercut shadow
-                        stonePaint.color = rgb(br - 28, bg - 26, bb - 24)
+                        stonePaint.color = rgb(br - 20, bg - 18, bb - 16)
                         canvas.drawRect((x0 + 1).toFloat(), (y1 - 3).toFloat(), (x1 - 1).toFloat(), y1.toFloat(), stonePaint)
                         // Internal stone facet variation
-                        paint.color = Color.argb(46, 55, 48, 38)
+                        paint.color = Color.argb(38, 66, 62, 56)
                         canvas.drawRect((x0 + 5).toFloat(), (y0 + 8).toFloat(), (x1 - 6).toFloat(), (y0 + 11).toFloat(), paint)
                         x += w
                     }
