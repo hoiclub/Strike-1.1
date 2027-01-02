@@ -67,9 +67,10 @@ enum ProceduralTextures {
     static func whiteImage() -> UIImage { whiteImg }
 
     static func image(forObjMatCode code: Int) -> UIImage {
-        if let cached = objCache[code] { return cached }
-        let img = renderObjMaterial(code: code)
-        objCache[code] = img
+        let baseCode = (code >= 22 && code <= 24) ? 0 : code
+        if let cached = objCache[baseCode] { return cached }
+        let img = renderObjMaterial(code: baseCode)
+        objCache[baseCode] = img
         return img
     }
 

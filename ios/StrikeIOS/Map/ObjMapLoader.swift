@@ -264,8 +264,12 @@ enum ObjMapLoader {
             }
         }
 
-        var batchVerts = [[Float]](repeating: [], count: 22)
-        var batchIndices = [[UInt32]](repeating: [], count: 22)
+        // Build spatial grid of real flat street/terrace floor triangles (excludes func_wall crates & illusionary railings)
+        let flatFloorGrid = buildFlatFloorGrid(validTris: validTris, triCoords: triCoords, triNormals: triNormals, triBounds: triBounds, triObjKinds: triObjKinds, triMtlKinds: triMtlKinds)
+
+        // Batches 0..21 standard, 22..24 stucco walls verified touching flat floor y=0.0, 2.03, 6.10
+        var batchVerts = [[Float]](repeating: [], count: 25)
+        var batchIndices = [[UInt32]](repeating: [], count: 25)
 
         for t in 0..<validTris {
             let tc = t * 9
@@ -312,9 +316,9 @@ enum ObjMapLoader {
                 // 3. Market Canopies & Shop Awnings
                 let isUpperBlueCanopy = mx >= 9.8 && mx <= 18.2 && mz >= 6.2 && mz <= 13.4 && my >= 4.45 && my <= 5.85 &&
                     (ny > 0.45 || ny <= -0.70 || (abs(ny) <= 0.45 && dy <= 0.65)) && max(dx, dz) >= 0.45
+                // Exclude Market West projecting stone eave (x=[-11.5,-6.4], z=[1.7,5.5]) so it renders as clean plaster/soffit
                 let isUpperMarketAwning = my >= 4.45 && my <= 5.85 &&
-                    ((mx >= -11.5 && mx <= -6.4 && mz >= 1.7 && mz <= 5.5) ||
-                     (mx >= 3.7 && mx <= 9.6 && mz >= 17.3 && mz <= 20.2) ||
+                    ((mx >= 3.7 && mx <= 9.6 && mz >= 17.3 && mz <= 20.2) ||
                      (mx >= 13.7 && mx <= 22.9 && mz >= 16.9 && mz <= 19.4))
                 let isLowerMarketStallAwning = mx >= -11.2 && mx <= 18.2 && mz >= -4.5 && mz <= 18.5 && my >= 2.55 && my <= 4.65
 
@@ -460,6 +464,11 @@ enum ObjMapLoader {
                 }
             }
 
+            if matCode == 0 && abs(ny) < 0.35 && objKind != objWall && objKind != objIllusionary && max(dx, dz) >= 0.25 {
+                let wBatch = detectWainscotBatch(ax: ax, az: az, bx: bx, bz: bz, cx: cx, cz: cz, y0: y0, y1: y1, nx: nx, nz: nz, grid: flatFloorGrid)
+                if wBatch > 0 { matCode = wBatch }
+            }
+
             let coords = [(ax, ay, az), (bx, by, bz), (cx, cy, cz)]
             let isCrateSurface = (matCode == 6 && r > 0.95)
             let baseVertIdx = UInt32(batchVerts[matCode].count / 11)
@@ -503,7 +512,7 @@ enum ObjMapLoader {
         appendWallPaintings(batchVerts: &batchVerts, batchIndices: &batchIndices)
 
         var batches: [ObjMaterialBatch] = []
-        for code in 0..<22 where !batchIndices[code].isEmpty {
+        for code in 0..<25 where !batchIndices[code].isEmpty {
             batches.append(ObjMaterialBatch(matCode: code, vertices: batchVerts[code], indices: batchIndices[code]))
         }
 
@@ -525,6 +534,99 @@ enum ObjMapLoader {
         if mx >= -22.0 && mx <= -12.5 && mz >= 19.5 && mz <= 35.5 && my >= 2.0 && my <= 5.2 { return true }
         if mx >= -8.5 && mx <= 2.5 && mz >= -53.0 && mz <= -48.5 && my >= 3.2 && my <= 6.5 { return true }
         return false
+    }
+
+    private struct FloorTriXZ {
+        let x0, x1, z0, z1: Float
+        let ax, az, bx, bz, cx, cz: Float
+    }
+
+    private static func floorCellKey(lvlIdx: Int, gx: Int, gz: Int) -> Int64 {
+        return (Int64(lvlIdx) << 40) | ((Int64(gx) & 0xFFFFF) << 20) | (Int64(gz) & 0xFFFFF)
+    }
+
+    private static func buildFlatFloorGrid(
+        validTris: Int, triCoords: [Float], triNormals: [Float], triBounds: [Float],
+        triObjKinds: [Int], triMtlKinds: [Int]
+    ) -> [Int64: [FloorTriXZ]] {
+        var grid: [Int64: [FloorTriXZ]] = [:]
+        grid.reserveCapacity(1024)
+        for t in 0..<validTris {
+            if triMtlKinds[t] == mtlInvisible { continue }
+            let ok = triObjKinds[t]
+            if ok == objWall || ok == objIllusionary { continue }
+            let ny = triNormals[t * 3 + 1]
+            if ny <= 0.92 { continue }
+            let b = t * 6
+            let y0 = triBounds[b + 2], y1 = triBounds[b + 3]
+            if y1 - y0 > 0.08 { continue }
+            let my = (y0 + y1) * 0.5
+            let lvlIdx: Int
+            if my >= -0.10 && my <= 0.30 { lvlIdx = 0 }
+            else if my >= 1.90 && my <= 2.38 { lvlIdx = 1 }
+            else if my >= 5.95 && my <= 6.45 { lvlIdx = 2 }
+            else { continue }
+            let c = t * 9
+            let ft = FloorTriXZ(
+                x0: triBounds[b], x1: triBounds[b + 1], z0: triBounds[b + 4], z1: triBounds[b + 5],
+                ax: triCoords[c], az: triCoords[c + 2],
+                bx: triCoords[c + 3], bz: triCoords[c + 5],
+                cx: triCoords[c + 6], cz: triCoords[c + 8]
+            )
+            let gx0 = Int(floor((ft.x0 - 0.05) * 0.5))
+            let gx1 = Int(floor((ft.x1 + 0.05) * 0.5))
+            let gz0 = Int(floor((ft.z0 - 0.05) * 0.5))
+            let gz1 = Int(floor((ft.z1 + 0.05) * 0.5))
+            for gx in gx0...gx1 {
+                for gz in gz0...gz1 {
+                    grid[floorCellKey(lvlIdx: lvlIdx, gx: gx, gz: gz), default: []].append(ft)
+                }
+            }
+        }
+        return grid
+    }
+
+    private static func hasFloorPointXZ(px: Float, pz: Float, lvlIdx: Int, grid: [Int64: [FloorTriXZ]]) -> Bool {
+        let gx = Int(floor(px * 0.5)), gz = Int(floor(pz * 0.5))
+        guard let bucket = grid[floorCellKey(lvlIdx: lvlIdx, gx: gx, gz: gz)] else { return false }
+        for f in bucket {
+            if px < f.x0 - 0.05 || px > f.x1 + 0.05 || pz < f.z0 - 0.05 || pz > f.z1 + 0.05 { continue }
+            let d1 = (px - f.bx) * (f.az - f.bz) - (f.ax - f.bx) * (pz - f.bz)
+            let d2 = (px - f.cx) * (f.bz - f.cz) - (f.bx - f.cx) * (pz - f.cz)
+            let d3 = (px - f.ax) * (f.cz - f.az) - (f.cx - f.ax) * (pz - f.az)
+            let hasNeg = d1 < -0.02 || d2 < -0.02 || d3 < -0.02
+            let hasPos = d1 > 0.02 || d2 > 0.02 || d3 > 0.02
+            if !(hasNeg && hasPos) { return true }
+        }
+        return false
+    }
+
+    private static func detectWainscotBatch(
+        ax: Float, az: Float, bx: Float, bz: Float, cx: Float, cz: Float,
+        y0: Float, y1: Float, nx: Float, nz: Float, grid: [Int64: [FloorTriXZ]]
+    ) -> Int {
+        var pAx = ax, pAz = az, pBx = ax, pBz = az
+        if bx < pAx || (bx == pAx && bz < pAz) { pAx = bx; pAz = bz }
+        if bx > pBx || (bx == pBx && bz > pBz) { pBx = bx; pBz = bz }
+        if cx < pAx || (cx == pAx && cz < pAz) { pAx = cx; pAz = cz }
+        if cx > pBx || (cx == pBx && cz > pBz) { pBx = cx; pBz = cz }
+        let nLen = sqrt(nx * nx + nz * nz)
+        if nLen < 1e-4 { return 0 }
+        let ox = (nx / nLen) * 0.45
+        let oz = (nz / nLen) * 0.45
+        let levels: [(Int, Float, Int)] = [(0, 0.0, 22), (1, 2.03, 23), (2, 6.10, 24)]
+        for (lvlIdx, lvlY, batchCode) in levels {
+            if y0 > lvlY + 0.68 || y1 < lvlY - 0.15 { continue }
+            let t1x = pAx + (pBx - pAx) * 0.15 + ox, t1z = pAz + (pBz - pAz) * 0.15 + oz
+            let t2x = pAx + (pBx - pAx) * 0.50 + ox, t2z = pAz + (pBz - pAz) * 0.50 + oz
+            let t3x = pAx + (pBx - pAx) * 0.85 + ox, t3z = pAz + (pBz - pAz) * 0.85 + oz
+            if hasFloorPointXZ(px: t1x, pz: t1z, lvlIdx: lvlIdx, grid: grid) &&
+               hasFloorPointXZ(px: t2x, pz: t2z, lvlIdx: lvlIdx, grid: grid) &&
+               hasFloorPointXZ(px: t3x, pz: t3z, lvlIdx: lvlIdx, grid: grid) {
+                return batchCode
+            }
+        }
+        return 0
     }
 
     private static func appendWallPaintings(batchVerts: inout [[Float]], batchIndices: inout [[UInt32]]) {

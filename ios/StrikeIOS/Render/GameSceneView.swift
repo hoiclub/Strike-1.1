@@ -276,7 +276,7 @@ struct GameSceneView: UIViewRepresentable {
                 let img = ProceduralTextures.image(forObjMatCode: batch.matCode)
                 mat.lightingModel = .lambert
                 mat.diffuse.contents = img
-                let isClampedDecal = batch.matCode >= 12 // 12..14 wall paintings, 15 lamp glass
+                let isClampedDecal = batch.matCode >= 12 && batch.matCode <= 21 // 12..21 decals/doors; 22..24 repeat stucco wainscot
                 mat.diffuse.wrapS = isClampedDecal ? .clamp : .repeat
                 mat.diffuse.wrapT = isClampedDecal ? .clamp : .repeat
                 mat.isDoubleSided = true
@@ -289,8 +289,12 @@ struct GameSceneView: UIViewRepresentable {
                     // Lift dark cellar floors, ceilings, and stone plinths/walls matching minLightFloor
                     mat.emission.contents = img
                     mat.emission.intensity = 0.24
-                } else if batch.matCode == 0 {
-                    mat.shaderModifiers = [.surface: Self.italyMasonrySurfaceModifier]
+                } else if batch.matCode == 22 {
+                    mat.shaderModifiers = [.surface: Self.italyMasonrySurfaceModifier(baseY: "0.0")]
+                } else if batch.matCode == 23 {
+                    mat.shaderModifiers = [.surface: Self.italyMasonrySurfaceModifier(baseY: "2.03")]
+                } else if batch.matCode == 24 {
+                    mat.shaderModifiers = [.surface: Self.italyMasonrySurfaceModifier(baseY: "6.10")]
                 } else if batch.matCode == 9 {
                     // True open gaps between wrought-iron bars rendered after opaque map & characters
                     mat.transparencyMode = .aOne
@@ -798,39 +802,20 @@ struct GameSceneView: UIViewRepresentable {
 
         // MARK: - CS 1.6 Masonry Wainscot + Cornice Shader Modifier
 
-        private static let italyMasonrySurfaceModifier = """
-        vec3 wp = (u_inverseViewTransform * vec4(_surface.position, 1.0)).xyz;
-        vec3 wn = normalize((u_inverseViewTransform * vec4(_surface.normal, 0.0)).xyz);
-        if (abs(wn.y) < 0.35) {
-            float baseY = -999.0;
-            if (wp.y >= -0.25 && wp.y <= 0.72 &&
-                wp.x >= -24.5 && wp.x <= -3.5 && wp.z >= 27.5) {
-                baseY = 0.0;
-            } else if (wp.y >= 1.78 && wp.y <= 2.75 && (
-                (wp.x >= -28.5 && wp.x <= 28.5 && wp.z >= -29.0 && wp.z <= 21.0) ||
-                (wp.x >= -28.5 && wp.x <= 14.5 && wp.z >= -60.5 && wp.z < -29.0) ||
-                (wp.x >= -28.5 && wp.x <= -3.5 && wp.z > 21.0 && wp.z <= 32.5) ||
-                (wp.x >= -28.5 && wp.x <= -19.5 && wp.z > 32.5 && wp.z <= 53.0) ||
-                (wp.x >= -36.5 && wp.x < -28.5 && wp.z >= -52.5 && wp.z <= -3.0)
-            )) {
-                baseY = 2.03;
-            } else if (wp.y >= 5.85 && wp.y <= 6.82 && (
-                (wp.x >= -24.5 && wp.x <= 28.5 && wp.z >= -68.0 && wp.z <= -44.0) ||
-                (wp.x >= -40.5 && wp.x <= -3.5 && wp.z > -44.0 && wp.z <= -3.5) ||
-                (wp.x >= 1.5 && wp.x <= 24.5 && wp.z >= -10.0 && wp.z <= 4.5)
-            )) {
-                baseY = 6.10;
-            }
-            if (baseY > -100.0) {
+        private static func italyMasonrySurfaceModifier(baseY: String) -> String {
+            """
+            vec3 wp = (u_inverseViewTransform * vec4(_surface.position, 1.0)).xyz;
+            vec3 wn = normalize((u_inverseViewTransform * vec4(_surface.normal, 0.0)).xyz);
+            if (abs(wn.y) < 0.35) {
                 vec3 baseWall = _surface.diffuse.rgb;
-                float h = wp.y - baseY;
+                float h = wp.y - \(baseY);
                 if (h >= -0.25 && h <= 0.62) {
                     float rowF = h * 4.8;
                     float row = floor(rowF);
                     float rowFrac = fract(rowF);
                     float rowSeed = fract(sin(row * 91.73) * 43758.5453);
-                    float widthScale = 1.15 + rowSeed * 0.75;
-                    float uCoord = _surface.diffuseTexcoord.x * widthScale + rowSeed * 3.7;
+                    float horizWorld = (abs(wn.x) > abs(wn.z)) ? wp.z : wp.x;
+                    float uCoord = horizWorld * (1.95 + rowSeed * 0.85) + rowSeed * 3.7;
                     float edgeWobble = (fract(sin(uCoord * 7.3 + row * 19.1) * 43758.5453) - 0.5) * 0.08;
                     float by = clamp(rowFrac + edgeWobble, 0.0, 1.0);
                     float col = floor(uCoord);
@@ -848,7 +833,7 @@ struct GameSceneView: UIViewRepresentable {
                     stoneCol *= mix(vec3(1.0), clamp(baseWall * 1.12, vec3(0.80), vec3(1.08)), 0.30);
                     float topHi = smoothstep(0.72, 0.92, by) * 0.08;
                     float botSh = (1.0 - smoothstep(0.08, 0.28, by)) * 0.11;
-                    float grain = (fract(sin(dot(vec2(uCoord * 9.0, h * 21.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.06;
+                    float grain = (fract(sin(dot(vec2(horizWorld * 16.0, h * 24.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.06;
                     stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
                     vec3 mortarCol = vec3(0.32, 0.30, 0.27);
                     _surface.diffuse.rgb = mix(mortarCol, stoneCol, mortar);
@@ -857,7 +842,7 @@ struct GameSceneView: UIViewRepresentable {
                     _surface.diffuse.rgb = capCol * mix(vec3(1.0), clamp(baseWall * 1.10, vec3(0.84), vec3(1.06)), 0.22);
                 }
             }
+            """
         }
-        """
     }
 }

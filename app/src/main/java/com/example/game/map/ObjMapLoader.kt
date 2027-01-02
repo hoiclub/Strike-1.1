@@ -30,6 +30,10 @@ object ObjMapLoader {
 
     // Shader material type codes passed in aVertexColor.a (matCode = round(code * 10))
     const val MAT_STUCCO = 0.0f
+    // Sub-codes inside batch 0 (round(code * 10) == 0) tagging verified flat-floor contact per wall face
+    const val MAT_STUCCO_W0 = 0.01f // touches y = 0.00 flat floor
+    const val MAT_STUCCO_W2 = 0.02f // touches y = 2.03 flat floor
+    const val MAT_STUCCO_W6 = 0.03f // touches y = 6.10 flat floor
     const val MAT_CELLAR_FLOOR = 0.1f
     const val MAT_ROOF_TILE = 0.2f
     const val MAT_CEILING = 0.3f
@@ -446,6 +450,10 @@ object ObjMapLoader {
         // Resolve verified crate bounding boxes (a merged top with >= 2 distinct vertical faces, supporting 2.44m & rotated crates)
         val crateBoxes = buildCrateBoxes(crateTops, largeUpwardSurfaces, crateSides)
 
+        // Spatial grid of real flat street/terrace floor triangles (excluding crates/illusionary)
+        // so wainscots ONLY appear on wall faces that genuinely meet a flat floor along their outward normal.
+        val flatFloorGrid = buildFlatFloorGrid(validTris, triCoords, triNormals, triBounds, triObjKinds, triMtlKinds)
+
         // Pass 2: Classify every triangle, group by material code for per-texture VBO batches
         val stride = ObjMapMesh.OBJ_STRIDE_FLOATS
         val triFloats = stride * 3
@@ -491,6 +499,20 @@ object ObjMapLoader {
                 out = outRgba
             )
             triFixtureBoxes[t] = fixtureBox
+
+            // Tag vertical stucco wall faces with their exact verified flat-floor baseY (prevents mid-air/ramp bands)
+            if (outRgba[3] == MAT_STUCCO && abs(ny) < 0.35f && triObjKinds[t] != OBJ_WALL && triObjKinds[t] != OBJ_ILLUSIONARY) {
+                val dx = triBounds[bOff + 1] - triBounds[bOff]
+                val dz = triBounds[bOff + 5] - triBounds[bOff + 4]
+                if (max(dx, dz) >= 0.25f) {
+                    val wCode = detectWainscotMatKind(
+                        ax, az, bx, bz, cx, cz,
+                        triBounds[bOff + 2], triBounds[bOff + 3],
+                        nx, nz, flatFloorGrid
+                    )
+                    if (wCode > 0f) outRgba[3] = wCode
+                }
+            }
 
             val rBase = t * 4
             triRgba[rBase] = outRgba[0]
@@ -924,9 +946,9 @@ object ObjMapLoader {
             setColor(out, 0.98f, 0.98f, 1.0f, MAT_CANOPY_BLUE)
             return null
         }
+        // Exclude Market West projecting stone eave (x=[-11.5,-6.4], z=[1.7,5.5]) so it renders as clean plaster/soffit
         val isUpperMarketAwning = my in 4.45f..5.85f &&
-            ((mx in -11.5f..-6.4f && mz in 1.7f..5.5f) ||
-                (mx in 3.7f..9.6f && mz in 17.3f..20.2f) ||
+            ((mx in 3.7f..9.6f && mz in 17.3f..20.2f) ||
                 (mx in 13.7f..22.9f && mz in 16.9f..19.4f))
         val isLowerMarketStallAwning = mx in -11.2f..18.2f && mz in -4.5f..18.5f && my in 2.55f..4.65f
         if ((isUpperMarketAwning || isLowerMarketStallAwning) &&
@@ -1325,6 +1347,117 @@ object ObjMapLoader {
         out[offset + 9] = rgba[1]
         out[offset + 10] = rgba[2]
         out[offset + 11] = rgba[3]
+    }
+
+    private class FloorTriXZ(
+        val x0: Float, val x1: Float, val z0: Float, val z1: Float,
+        val ax: Float, val az: Float,
+        val bx: Float, val bz: Float,
+        val cx: Float, val cz: Float
+    )
+
+    private fun buildFlatFloorGrid(
+        validTris: Int,
+        triCoords: FloatArray,
+        triNormals: FloatArray,
+        triBounds: FloatArray,
+        triObjKinds: IntArray,
+        triMtlKinds: IntArray
+    ): HashMap<Long, ArrayList<FloorTriXZ>> {
+        val grid = HashMap<Long, ArrayList<FloorTriXZ>>(1024)
+        for (t in 0 until validTris) {
+            if (triMtlKinds[t] == MTL_INVISIBLE) continue
+            val ok = triObjKinds[t]
+            if (ok == OBJ_WALL || ok == OBJ_ILLUSIONARY) continue
+            val ny = triNormals[t * 3 + 1]
+            if (ny <= 0.92f) continue
+            val b = t * 6
+            val y0 = triBounds[b + 2]; val y1 = triBounds[b + 3]
+            if (y1 - y0 > 0.08f) continue
+            val my = (y0 + y1) * 0.5f
+            val lvlIdx = when {
+                my in -0.10f..0.30f -> 0
+                my in 1.90f..2.38f -> 1
+                my in 5.95f..6.45f -> 2
+                else -> -1
+            }
+            if (lvlIdx < 0) continue
+            val c = t * 9
+            val ft = FloorTriXZ(
+                triBounds[b], triBounds[b + 1], triBounds[b + 4], triBounds[b + 5],
+                triCoords[c], triCoords[c + 2],
+                triCoords[c + 3], triCoords[c + 5],
+                triCoords[c + 6], triCoords[c + 8]
+            )
+            val gx0 = floor((ft.x0 - 0.05f) * 0.5f).toInt()
+            val gx1 = floor((ft.x1 + 0.05f) * 0.5f).toInt()
+            val gz0 = floor((ft.z0 - 0.05f) * 0.5f).toInt()
+            val gz1 = floor((ft.z1 + 0.05f) * 0.5f).toInt()
+            for (gx in gx0..gx1) {
+                for (gz in gz0..gz1) {
+                    val key = floorCellKey(lvlIdx, gx, gz)
+                    grid.getOrPut(key) { ArrayList(4) }.add(ft)
+                }
+            }
+        }
+        return grid
+    }
+
+    private fun floorCellKey(lvlIdx: Int, gx: Int, gz: Int): Long {
+        return (lvlIdx.toLong() shl 40) or ((gx.toLong() and 0xFFFFFL) shl 20) or (gz.toLong() and 0xFFFFFL)
+    }
+
+    private fun hasFloorPointXZ(px: Float, pz: Float, lvlIdx: Int, grid: HashMap<Long, ArrayList<FloorTriXZ>>): Boolean {
+        val gx = floor(px * 0.5f).toInt()
+        val gz = floor(pz * 0.5f).toInt()
+        val bucket = grid[floorCellKey(lvlIdx, gx, gz)] ?: return false
+        for (i in 0 until bucket.size) {
+            val f = bucket[i]
+            if (px < f.x0 - 0.05f || px > f.x1 + 0.05f || pz < f.z0 - 0.05f || pz > f.z1 + 0.05f) continue
+            val d1 = (px - f.bx) * (f.az - f.bz) - (f.ax - f.bx) * (pz - f.bz)
+            val d2 = (px - f.cx) * (f.bz - f.cz) - (f.bx - f.cx) * (pz - f.cz)
+            val d3 = (px - f.ax) * (f.cz - f.az) - (f.cx - f.ax) * (pz - f.az)
+            val hasNeg = d1 < -0.02f || d2 < -0.02f || d3 < -0.02f
+            val hasPos = d1 > 0.02f || d2 > 0.02f || d3 > 0.02f
+            if (!(hasNeg && hasPos)) return true
+        }
+        return false
+    }
+
+    private fun detectWainscotMatKind(
+        ax: Float, az: Float, bx: Float, bz: Float, cx: Float, cz: Float,
+        y0: Float, y1: Float, nx: Float, nz: Float,
+        grid: HashMap<Long, ArrayList<FloorTriXZ>>
+    ): Float {
+        // Horizontal endpoints of the wall triangle along its dominant axis
+        var pAx = ax; var pAz = az; var pBx = ax; var pBz = az
+        fun consider(px: Float, pz: Float) {
+            if (px < pAx || (px == pAx && pz < pAz)) { pAx = px; pAz = pz }
+            if (px > pBx || (px == pBx && pz > pBz)) { pBx = px; pBz = pz }
+        }
+        consider(bx, bz); consider(cx, cz)
+        val nLen = sqrt(nx * nx + nz * nz)
+        if (nLen < 1e-4f) return 0f
+        val ox = (nx / nLen) * 0.45f
+        val oz = (nz / nLen) * 0.45f
+
+        for (lvlIdx in 0..2) {
+            val lvlY = when (lvlIdx) { 0 -> 0.0f; 1 -> 2.03f; else -> 6.10f }
+            if (y0 > lvlY + 0.68f || y1 < lvlY - 0.15f) continue
+            val t1x = pAx + (pBx - pAx) * 0.15f + ox
+            val t1z = pAz + (pBz - pAz) * 0.15f + oz
+            val t2x = pAx + (pBx - pAx) * 0.50f + ox
+            val t2z = pAz + (pBz - pAz) * 0.50f + oz
+            val t3x = pAx + (pBx - pAx) * 0.85f + ox
+            val t3z = pAz + (pBz - pAz) * 0.85f + oz
+            if (hasFloorPointXZ(t1x, t1z, lvlIdx, grid) &&
+                hasFloorPointXZ(t2x, t2z, lvlIdx, grid) &&
+                hasFloorPointXZ(t3x, t3z, lvlIdx, grid)
+            ) {
+                return when (lvlIdx) { 0 -> MAT_STUCCO_W0; 1 -> MAT_STUCCO_W2; else -> MAT_STUCCO_W6 }
+            }
+        }
+        return 0f
     }
 
     private fun splitWhitespace(line: String, startOffset: Int): List<String> {

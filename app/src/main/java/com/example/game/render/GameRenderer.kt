@@ -616,63 +616,45 @@ class GameRenderer(
                         discard;
                     }
                     // CS 1.6 low irregular drystone wainscot (0.62m) + sculpted two-tone limestone cornice (0.06m) = 0.68m total
-                    // Elevation-gated across flat street-level plateaus (y=0.00, y=2.03, y=6.10) so double-decker tunnels and upper terraces
-                    // both get crisp wainscots without overlapping, while sloped ramps stay clean.
-                    if (abs(matKind) < 0.06 && abs(n.y) < 0.35) {
-                        float baseY = -999.0;
-                        if (vViewPos.y >= -0.25 && vViewPos.y <= 0.72 &&
-                            vViewPos.x >= -24.5 && vViewPos.x <= -3.5 && vViewPos.z >= 27.5) {
-                            baseY = 0.0;
-                        } else if (vViewPos.y >= 1.78 && vViewPos.y <= 2.75 && (
-                            (vViewPos.x >= -28.5 && vViewPos.x <= 28.5 && vViewPos.z >= -29.0 && vViewPos.z <= 21.0) ||
-                            (vViewPos.x >= -28.5 && vViewPos.x <= 14.5 && vViewPos.z >= -60.5 && vViewPos.z < -29.0) ||
-                            (vViewPos.x >= -28.5 && vViewPos.x <= -3.5 && vViewPos.z > 21.0 && vViewPos.z <= 32.5) ||
-                            (vViewPos.x >= -28.5 && vViewPos.x <= -19.5 && vViewPos.z > 32.5 && vViewPos.z <= 53.0) ||
-                            (vViewPos.x >= -36.5 && vViewPos.x < -28.5 && vViewPos.z >= -52.5 && vViewPos.z <= -3.0)
-                        )) {
-                            baseY = 2.03;
-                        } else if (vViewPos.y >= 5.85 && vViewPos.y <= 6.82 && (
-                            (vViewPos.x >= -24.5 && vViewPos.x <= 28.5 && vViewPos.z >= -68.0 && vViewPos.z <= -44.0) ||
-                            (vViewPos.x >= -40.5 && vViewPos.x <= -3.5 && vViewPos.z > -44.0 && vViewPos.z <= -3.5) ||
-                            (vViewPos.x >= 1.5 && vViewPos.x <= 24.5 && vViewPos.z >= -10.0 && vViewPos.z <= 4.5)
-                        )) {
-                            baseY = 6.10;
-                        }
-                        if (baseY > -100.0) {
-                            vec3 baseWall = matAlbedo;
-                            float h = vViewPos.y - baseY;
-                            if (h >= -0.25 && h <= 0.62) {
-                                float rowF = h * 4.8;
-                                float row = floor(rowF);
-                                float rowFrac = fract(rowF);
-                                float rowSeed = fract(sin(row * 91.73) * 43758.5453);
-                                float widthScale = 1.15 + rowSeed * 0.75;
-                                float uCoord = vTexCoord.x * widthScale + rowSeed * 3.7;
-                                float edgeWobble = (fract(sin(uCoord * 7.3 + row * 19.1) * 43758.5453) - 0.5) * 0.08;
-                                float by = clamp(rowFrac + edgeWobble, 0.0, 1.0);
-                                float col = floor(uCoord);
-                                float seamJitter = (fract(sin((col + row * 17.0) * 12.9898) * 43758.5453) - 0.5) * 0.14;
-                                float bx = fract(uCoord + seamJitter);
-                                float mortarX = smoothstep(0.03, 0.09, bx) * smoothstep(0.03, 0.09, 1.0 - bx);
-                                float mortarY = smoothstep(0.05, 0.13, by) * smoothstep(0.05, 0.13, 1.0 - by);
-                                float mortar = mortarX * mortarY;
-                                float tone = fract(sin(dot(vec2(col, row), vec2(12.9898, 78.233))) * 43758.5453);
-                                vec3 stoneCol = vec3(0.75, 0.72, 0.67);
-                                if (tone < 0.22) stoneCol = vec3(0.51, 0.49, 0.45);
-                                else if (tone < 0.45) stoneCol = vec3(0.59, 0.57, 0.52);
-                                else if (tone < 0.68) stoneCol = vec3(0.66, 0.64, 0.59);
-                                else if (tone < 0.86) stoneCol = vec3(0.71, 0.66, 0.60);
-                                stoneCol *= mix(vec3(1.0), clamp(baseWall * 1.12, vec3(0.80), vec3(1.08)), 0.30);
-                                float topHi = smoothstep(0.72, 0.92, by) * 0.08;
-                                float botSh = (1.0 - smoothstep(0.08, 0.28, by)) * 0.11;
-                                float grain = (fract(sin(dot(vec2(uCoord * 9.0, h * 21.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.06;
-                                stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
-                                vec3 mortarCol = vec3(0.32, 0.30, 0.27);
-                                matAlbedo = mix(mortarCol, stoneCol, mortar);
-                            } else if (h > 0.62 && h <= 0.68) {
-                                vec3 capCol = (h <= 0.65) ? vec3(0.82, 0.80, 0.76) : vec3(0.90, 0.88, 0.84);
-                                matAlbedo = capCol * mix(vec3(1.0), clamp(baseWall * 1.10, vec3(0.84), vec3(1.06)), 0.22);
-                            }
+                    // baseY is verified per wall face by ObjMapLoader (0.01 -> 0.00, 0.02 -> 2.03, 0.03 -> 6.10) against real flat floors.
+                    float baseY = -999.0;
+                    if (abs(matKind - 0.01) < 0.004) baseY = 0.0;
+                    else if (abs(matKind - 0.02) < 0.004) baseY = 2.03;
+                    else if (abs(matKind - 0.03) < 0.004) baseY = 6.10;
+                    if (baseY > -100.0 && abs(n.y) < 0.35) {
+                        vec3 baseWall = matAlbedo;
+                        float h = vViewPos.y - baseY;
+                        if (h >= -0.25 && h <= 0.62) {
+                            float rowF = h * 4.8;
+                            float row = floor(rowF);
+                            float rowFrac = fract(rowF);
+                            float rowSeed = fract(sin(row * 91.73) * 43758.5453);
+                            float horizWorld = (abs(n.x) > abs(n.z)) ? vViewPos.z : vViewPos.x;
+                            float uCoord = horizWorld * (1.95 + rowSeed * 0.85) + rowSeed * 3.7;
+                            float edgeWobble = (fract(sin(uCoord * 7.3 + row * 19.1) * 43758.5453) - 0.5) * 0.08;
+                            float by = clamp(rowFrac + edgeWobble, 0.0, 1.0);
+                            float col = floor(uCoord);
+                            float seamJitter = (fract(sin((col + row * 17.0) * 12.9898) * 43758.5453) - 0.5) * 0.14;
+                            float bx = fract(uCoord + seamJitter);
+                            float mortarX = smoothstep(0.03, 0.09, bx) * smoothstep(0.03, 0.09, 1.0 - bx);
+                            float mortarY = smoothstep(0.05, 0.13, by) * smoothstep(0.05, 0.13, 1.0 - by);
+                            float mortar = mortarX * mortarY;
+                            float tone = fract(sin(dot(vec2(col, row), vec2(12.9898, 78.233))) * 43758.5453);
+                            vec3 stoneCol = vec3(0.75, 0.72, 0.67);
+                            if (tone < 0.22) stoneCol = vec3(0.51, 0.49, 0.45);
+                            else if (tone < 0.45) stoneCol = vec3(0.59, 0.57, 0.52);
+                            else if (tone < 0.68) stoneCol = vec3(0.66, 0.64, 0.59);
+                            else if (tone < 0.86) stoneCol = vec3(0.71, 0.66, 0.60);
+                            stoneCol *= mix(vec3(1.0), clamp(baseWall * 1.12, vec3(0.80), vec3(1.08)), 0.30);
+                            float topHi = smoothstep(0.72, 0.92, by) * 0.08;
+                            float botSh = (1.0 - smoothstep(0.08, 0.28, by)) * 0.11;
+                            float grain = (fract(sin(dot(vec2(horizWorld * 16.0, h * 24.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.06;
+                            stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
+                            vec3 mortarCol = vec3(0.32, 0.30, 0.27);
+                            matAlbedo = mix(mortarCol, stoneCol, mortar);
+                        } else if (h > 0.62 && h <= 0.68) {
+                            vec3 capCol = (h <= 0.65) ? vec3(0.82, 0.80, 0.76) : vec3(0.90, 0.88, 0.84);
+                            matAlbedo = capCol * mix(vec3(1.0), clamp(baseWall * 1.10, vec3(0.84), vec3(1.06)), 0.22);
                         }
                     }
                     vec3 totalLight = (hemiLight + dirLight) * 0.62 + bounceFill * 0.45;
