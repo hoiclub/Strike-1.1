@@ -1043,8 +1043,8 @@ object ObjMapLoader {
             return null
         }
 
-        // Lower stone foundation plinth strictly along flat street ground level (z >= 32.5f, y = 0)
-        if (mz >= 32.5f && y0 in -0.25f..0.75f && y1 <= 1.45f) {
+        // Lower stone foundation plinth strictly along flat street ground level (z >= 32.5f, y = 0..2.25m)
+        if (mz >= 32.5f && y0 in -0.25f..1.45f && y1 <= 2.25f) {
             setColor(out, 1.0f, 1.0f, 1.0f, MAT_STONE_PLINTH)
             return null
         }
@@ -1129,13 +1129,44 @@ object ObjMapLoader {
             // 7. Long A / Market east wall Tuscan cypress painting
             PaintingQuadSpec(matCode = 13, cx = 12.97f, cy = 4.15f, cz = -14.20f, nx = -1f, nz = 0f, width = 1.95f, height = 1.50f),
             // 8. Market square south wall Venetian still-life arch painting
-            PaintingQuadSpec(matCode = 14, cx = -3.15f, cy = 4.15f, cz = 12.97f, nx = 0f, nz = -1f, width = 1.95f, height = 1.50f)
+            PaintingQuadSpec(matCode = 14, cx = -3.15f, cy = 4.15f, cz = 12.97f, nx = 0f, nz = -1f, width = 1.95f, height = 1.50f),
+
+            // 16..17: Faux Shuttered Italian Windows on tall house facades (verified flush against real stucco walls)
+            PaintingQuadSpec(matCode = 16, cx = -11.82f, cy = 4.80f, cz = 35.50f, nx = -1f, nz = 0f, width = 1.50f, height = 2.15f),
+            PaintingQuadSpec(matCode = 17, cx = -11.82f, cy = 4.80f, cz = 39.50f, nx = -1f, nz = 0f, width = 1.50f, height = 2.15f),
+            PaintingQuadSpec(matCode = 16, cx = -11.82f, cy = 7.60f, cz = 35.50f, nx = -1f, nz = 0f, width = 1.38f, height = 1.95f),
+            PaintingQuadSpec(matCode = 16, cx = -11.82f, cy = 7.60f, cz = 39.50f, nx = -1f, nz = 0f, width = 1.38f, height = 1.95f),
+            PaintingQuadSpec(matCode = 17, cx = -18.50f, cy = 4.80f, cz = 51.99f, nx = 0f, nz = -1f, width = 1.48f, height = 2.10f),
+            PaintingQuadSpec(matCode = 16, cx = -24.50f, cy = 4.80f, cz = 51.99f, nx = 0f, nz = -1f, width = 1.48f, height = 2.10f),
+            PaintingQuadSpec(matCode = 16, cx = -15.50f, cy = 7.60f, cz = 60.52f, nx = 0f, nz = -1f, width = 1.40f, height = 2.00f),
+            PaintingQuadSpec(matCode = 17, cx = -20.50f, cy = 7.60f, cz = 60.52f, nx = 0f, nz = -1f, width = 1.40f, height = 2.00f),
+            PaintingQuadSpec(matCode = 17, cx = 8.00f, cy = 7.80f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.42f, height = 2.00f),
+            PaintingQuadSpec(matCode = 16, cx = 12.60f, cy = 7.80f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.42f, height = 2.00f),
+            PaintingQuadSpec(matCode = 16, cx = 3.28f, cy = 7.50f, cz = 3.40f, nx = 1f, nz = 0f, width = 1.42f, height = 2.00f),
+            PaintingQuadSpec(matCode = 17, cx = 3.28f, cy = 7.50f, cz = 7.60f, nx = 1f, nz = 0f, width = 1.42f, height = 2.00f),
+            PaintingQuadSpec(matCode = 16, cx = -5.31f, cy = 7.40f, cz = 7.00f, nx = -1f, nz = 0f, width = 1.40f, height = 1.95f),
+            PaintingQuadSpec(matCode = 16, cx = -5.25f, cy = 8.10f, cz = -18.50f, nx = 1f, nz = 0f, width = 1.50f, height = 2.15f),
+            PaintingQuadSpec(matCode = 17, cx = -5.25f, cy = 8.10f, cz = -34.00f, nx = 1f, nz = 0f, width = 1.50f, height = 2.15f),
+            PaintingQuadSpec(matCode = 16, cx = -5.25f, cy = 8.10f, cz = -41.50f, nx = 1f, nz = 0f, width = 1.50f, height = 2.15f),
+            PaintingQuadSpec(matCode = 17, cx = -5.25f, cy = 4.90f, cz = -18.50f, nx = 1f, nz = 0f, width = 1.42f, height = 2.00f),
+            PaintingQuadSpec(matCode = 16, cx = -5.25f, cy = 4.90f, cz = -34.00f, nx = 1f, nz = 0f, width = 1.42f, height = 2.00f),
+            PaintingQuadSpec(matCode = 17, cx = 0.38f, cy = 7.80f, cz = -25.00f, nx = -1f, nz = 0f, width = 1.45f, height = 2.10f),
+            PaintingQuadSpec(matCode = 16, cx = 0.38f, cy = 7.80f, cz = -37.00f, nx = -1f, nz = 0f, width = 1.45f, height = 2.10f),
+            PaintingQuadSpec(matCode = 16, cx = 3.00f, cy = 10.60f, cz = -47.17f, nx = 0f, nz = -1f, width = 1.45f, height = 2.10f),
+            PaintingQuadSpec(matCode = 17, cx = 9.50f, cy = 10.60f, cz = -47.17f, nx = 0f, nz = -1f, width = 1.45f, height = 2.10f),
+
+            // 18..19: Market Square Vintage Gala Fashion Show Posters (Ngoc Trinh Show — tasteful editorial graphics)
+            PaintingQuadSpec(matCode = 18, cx = 3.28f, cy = 4.10f, cz = 4.20f, nx = 1f, nz = 0f, width = 1.45f, height = 2.05f),
+            PaintingQuadSpec(matCode = 19, cx = 3.28f, cy = 4.10f, cz = 7.40f, nx = 1f, nz = 0f, width = 1.45f, height = 2.05f),
+            PaintingQuadSpec(matCode = 19, cx = 11.40f, cy = 4.05f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.45f, height = 2.05f),
+            PaintingQuadSpec(matCode = 18, cx = 14.30f, cy = 4.05f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.45f, height = 2.05f),
+            PaintingQuadSpec(matCode = 18, cx = 12.00f, cy = 4.05f, cz = 19.88f, nx = 0f, nz = -1f, width = 1.45f, height = 2.05f)
         ).sortedBy { it.matCode }
 
         val stride = ObjMapMesh.OBJ_STRIDE_FLOATS
         val triCount = specs.size * 2
         val data = FloatArray(triCount * 3 * stride)
-        val batches = ArrayList<ObjMaterialBatch>(3)
+        val batches = ArrayList<ObjMaterialBatch>(8)
 
         var vertCursor = 0
         var idx = 0
@@ -1145,9 +1176,9 @@ object ObjMapLoader {
             val matKind = matCode / 10f
             while (idx < specs.size && specs[idx].matCode == matCode) {
                 val p = specs[idx]
-                // Viewer looks -normal, so screen-right = (-nz, 0, nx)
-                val rx = -p.nz
-                val rz = p.nx
+                // Viewer looks -normal, so screen-right = (-n) x up = (nz, 0, -nx) so text reads left-to-right
+                val rx = p.nz
+                val rz = -p.nx
                 val hw = p.width * 0.5f
                 val hh = p.height * 0.5f
 

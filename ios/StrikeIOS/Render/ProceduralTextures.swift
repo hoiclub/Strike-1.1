@@ -958,6 +958,177 @@ enum ProceduralTextures {
                 g.fill(CGRect(x: 28, y: 124, width: 200, height: 8))
                 addPixelNoise(g, size: size, pixelSize: 2, count: 500, amplitude: 6, rnd: &rnd)
 
+            case 16, 17: // Classic CS 1.6 Italian Shuttered Faux Window (17 adds white flower box with red geraniums)
+                let hasFlowers = (code == 17)
+                hex(0x8C7A62).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
+                hex(0x3B2C20).setFill(); g.fill(CGRect(x: 3, y: 8, width: 250, height: 232))
+
+                for sx in [6, 204] {
+                    hex(0x473323).setFill(); g.fill(CGRect(x: sx, y: 12, width: 46, height: 218))
+                    hex(0x5C432F).setFill()
+                    g.fill(CGRect(x: sx, y: 12, width: 46, height: 6))
+                    g.fill(CGRect(x: sx, y: 222, width: 46, height: 8))
+                    g.fill(CGRect(x: sx, y: 114, width: 46, height: 10))
+                    for ly in stride(from: 24, to: 216, by: 9) where !(110...126).contains(ly) {
+                        hex(0x2A1D13).setFill(); g.fill(CGRect(x: sx + 5, y: ly, width: 36, height: 4))
+                        hex(0x654B35).setFill(); g.fill(CGRect(x: sx + 5, y: ly + 4, width: 36, height: 2))
+                    }
+                    let hx = sx < 100 ? sx + 40 : sx
+                    hex(0x1D1916).setFill()
+                    g.fill(CGRect(x: hx, y: 38, width: 6, height: 8))
+                    g.fill(CGRect(x: hx, y: 192, width: 6, height: 8))
+                }
+
+                hex(0x291E15).setFill(); g.fill(CGRect(x: 54, y: 12, width: 148, height: 218))
+                fillLinearV(g, rect: CGRect(x: 62, y: 20, width: 132, height: 202), colors: [hex(0x3E4B57), hex(0x20272E), hex(0x2F2721)], locations: [0, 0.55, 1])
+
+                hex(0xD4C29E, 0.26).setFill()
+                g.fill(CGRect(x: 62, y: 20, width: 22, height: 202))
+                g.fill(CGRect(x: 172, y: 20, width: 22, height: 202))
+
+                hex(0xBEDAF5, 0.18).setFill()
+                g.beginPath()
+                g.move(to: CGPoint(x: 74, y: 20)); g.addLine(to: CGPoint(x: 106, y: 20))
+                g.addLine(to: CGPoint(x: 62, y: 108)); g.addLine(to: CGPoint(x: 62, y: 66)); g.closePath(); g.fillPath()
+                hex(0xD2E2F5, 0.11).setFill()
+                g.beginPath()
+                g.move(to: CGPoint(x: 126, y: 20)); g.addLine(to: CGPoint(x: 148, y: 20))
+                g.addLine(to: CGPoint(x: 76, y: 178)); g.addLine(to: CGPoint(x: 62, y: 178)); g.closePath(); g.fillPath()
+
+                hex(0x3A281A).setFill()
+                g.fill(CGRect(x: 58, y: 16, width: 140, height: 10))
+                g.fill(CGRect(x: 58, y: 216, width: 140, height: 10))
+                g.fill(CGRect(x: 58, y: 16, width: 10, height: 210))
+                g.fill(CGRect(x: 188, y: 16, width: 10, height: 210))
+                g.fill(CGRect(x: 123, y: 16, width: 10, height: 210))
+                g.fill(CGRect(x: 58, y: 84, width: 140, height: 8))
+                g.fill(CGRect(x: 58, y: 152, width: 140, height: 8))
+                hex(0x6B5038).setFill()
+                g.fill(CGRect(x: 68, y: 84, width: 120, height: 2))
+                g.fill(CGRect(x: 68, y: 152, width: 120, height: 2))
+
+                hex(0xDED6C5).setFill(); g.fill(CGRect(x: 40, y: 226, width: 176, height: 12))
+                hex(0xF0E9DA).setFill(); g.fill(CGRect(x: 40, y: 226, width: 176, height: 4))
+                hex(0x8A8070).setFill(); g.fill(CGRect(x: 44, y: 238, width: 168, height: 8))
+
+                if hasFlowers {
+                    hex(0xC9C0AF).setFill(); g.fill(CGRect(x: 58, y: 198, width: 140, height: 30))
+                    hex(0xECE4D4).setFill(); g.fill(CGRect(x: 54, y: 192, width: 148, height: 8))
+                    hex(0x8A8072).setFill(); g.fill(CGRect(x: 58, y: 222, width: 140, height: 6))
+                    for i in 0..<24 {
+                        let lx = CGFloat(64 + rnd.nextInt(128))
+                        let ly = CGFloat(166 + rnd.nextInt(28))
+                        let lr = CGFloat(7 + rnd.nextInt(5))
+                        hex(i % 2 == 0 ? 0x35682F : 0x518B3E).setFill()
+                        g.fillEllipse(in: CGRect(x: lx - lr, y: ly - lr, width: lr * 2, height: lr * 2))
+                    }
+                    let flowerCols = [0xD9332D, 0xEE594A, 0xB8211E]
+                    for i in 0..<22 {
+                        let fx = CGFloat(66 + rnd.nextInt(124))
+                        let fy = CGFloat(162 + rnd.nextInt(28))
+                        let fr = CGFloat(4.5) + CGFloat(rnd.nextInt(3))
+                        hex(flowerCols[i % flowerCols.count]).setFill()
+                        g.fillEllipse(in: CGRect(x: fx - fr, y: fy - fr, width: fr * 2, height: fr * 2))
+                    }
+                }
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1200, amplitude: 9, rnd: &rnd)
+
+            case 18: // Market Vintage Editorial Gala Poster A — Crimson Velvet & Gold ("NGOC TRINH / FASHION SHOW")
+                hex(0x3B2418).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
+                hex(0xEADEC4).setFill(); g.fill(CGRect(x: 8, y: 8, width: 240, height: 240))
+                hex(0xB88C3D).setFill(); g.fill(CGRect(x: 14, y: 14, width: 228, height: 228))
+                fillLinearV(g, rect: CGRect(x: 18, y: 18, width: 220, height: 220), colors: [hex(0x7A1326), hex(0x4D0A18), hex(0x2A050D)], locations: [0, 0.55, 1])
+
+                hex(0x0F0006, 0.18).setFill()
+                for i in 0..<4 {
+                    g.fill(CGRect(x: 18 + i * 11, y: 18, width: 6, height: 220))
+                    g.fill(CGRect(x: 232 - i * 11, y: 18, width: 6, height: 220))
+                }
+                g.saveGState()
+                g.beginPath()
+                g.move(to: CGPoint(x: 96, y: 18)); g.addLine(to: CGPoint(x: 160, y: 18))
+                g.addLine(to: CGPoint(x: 206, y: 226)); g.addLine(to: CGPoint(x: 50, y: 226)); g.closePath(); g.clip()
+                fillLinearV(g, rect: CGRect(x: 50, y: 18, width: 156, height: 208), colors: [hex(0xFFE194, 0.45), hex(0xFFC678, 0.15), hex(0xFFB464, 0.0)], locations: [0, 0.55, 1])
+                g.restoreGState()
+
+                fillRadial(g, center: CGPoint(x: 128, y: 142), radius: 52, colors: [hex(0xFFD682, 0.46), hex(0xFFD682, 0.0)], locations: [0, 1], rect: CGRect(x: 76, y: 90, width: 104, height: 104), oval: true)
+
+                let gown = UIBezierPath()
+                gown.move(to: CGPoint(x: 128, y: 114))
+                gown.addCurve(to: CGPoint(x: 121, y: 148), controlPoint1: CGPoint(x: 118, y: 118), controlPoint2: CGPoint(x: 118, y: 138))
+                gown.addCurve(to: CGPoint(x: 84, y: 224), controlPoint1: CGPoint(x: 110, y: 174), controlPoint2: CGPoint(x: 92, y: 206))
+                gown.addLine(to: CGPoint(x: 172, y: 224))
+                gown.addCurve(to: CGPoint(x: 135, y: 148), controlPoint1: CGPoint(x: 164, y: 206), controlPoint2: CGPoint(x: 146, y: 174))
+                gown.addCurve(to: CGPoint(x: 128, y: 114), controlPoint1: CGPoint(x: 138, y: 138), controlPoint2: CGPoint(x: 138, y: 118))
+                gown.close()
+                hex(0x1D0B11).setFill(); gown.fill()
+                hex(0xE8C474).setStroke(); gown.lineWidth = 2; gown.stroke()
+                hex(0x1D0B11).setFill(); g.fillEllipse(in: CGRect(x: 118, y: 92, width: 20, height: 20))
+                hex(0xFCE29B).setFill(); g.fillEllipse(in: CGRect(x: 125, y: 88, width: 6, height: 6))
+                for pt in [(54, 92), (202, 88), (44, 152), (210, 148), (70, 190), (186, 186)] {
+                    g.fillEllipse(in: CGRect(x: pt.0 - 2, y: pt.1 - 2, width: 5, height: 5))
+                }
+
+                let pStyle = NSMutableParagraphStyle(); pStyle.alignment = .center
+                let topAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 11), .foregroundColor: hex(0xF5D88B), .paragraphStyle: pStyle]
+                ("SPECIAL EVENT · 2027" as NSString).draw(in: CGRect(x: 18, y: 26, width: 220, height: 18), withAttributes: topAttrs)
+                hex(0xC99E49).setFill(); g.fill(CGRect(x: 36, y: 45, width: 184, height: 2))
+                let titleFont = UIFont(name: "Georgia-Bold", size: 25) ?? UIFont.boldSystemFont(ofSize: 25)
+                let titleAttrs: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: hex(0xFFF4D4), .paragraphStyle: pStyle]
+                ("NGỌC TRINH" as NSString).draw(in: CGRect(x: 18, y: 49, width: 220, height: 34), withAttributes: titleAttrs)
+                let banner = UIBezierPath(roundedRect: CGRect(x: 42, y: 202, width: 172, height: 20), cornerRadius: 4)
+                hex(0xD4A545).setFill(); banner.fill()
+                let subAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 13), .foregroundColor: hex(0x3B0A16), .paragraphStyle: pStyle]
+                ("FASHION SHOW" as NSString).draw(in: CGRect(x: 42, y: 204, width: 172, height: 18), withAttributes: subAttrs)
+                let footAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 9.2), .foregroundColor: hex(0xF2D998), .paragraphStyle: pStyle]
+                ("RUNWAY · VIP NIGHT · MARKET" as NSString).draw(in: CGRect(x: 18, y: 225, width: 220, height: 14), withAttributes: footAttrs)
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1100, amplitude: 8, rnd: &rnd)
+
+            case 19: // Market Vintage Editorial Gala Poster B — Midnight Plum & Art-Deco Gold
+                hex(0x2A1D12).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
+                hex(0xF0E4CC).setFill(); g.fill(CGRect(x: 8, y: 8, width: 240, height: 240))
+                hex(0xCE9F46).setFill(); g.fill(CGRect(x: 14, y: 14, width: 228, height: 228))
+                fillLinearV(g, rect: CGRect(x: 18, y: 18, width: 220, height: 220), colors: [hex(0x1A162D), hex(0x3A2040), hex(0x161124)], locations: [0, 0.52, 1])
+
+                hex(0xE0B256, 0.25).setStroke()
+                g.setLineWidth(3)
+                for i in 0..<12 {
+                    let ang = Double(i) * 30.0 * Double.pi / 180.0
+                    g.move(to: CGPoint(x: 128, y: 136))
+                    g.addLine(to: CGPoint(x: 128 + cos(ang) * 108, y: 136 + sin(ang) * 108))
+                }
+                g.strokePath()
+
+                hex(0xE0B35E).setStroke(); g.setLineWidth(2); g.stroke(CGRect(x: 24, y: 24, width: 208, height: 208))
+                hex(0xE58FA5).setStroke(); g.strokeEllipse(in: CGRect(x: 84, y: 92, width: 88, height: 88))
+                fillRadial(g, center: CGPoint(x: 128, y: 136), radius: 42, colors: [hex(0xF4AFC2, 0.56), hex(0xF4AFC2, 0.0)], locations: [0, 1], rect: CGRect(x: 86, y: 94, width: 84, height: 84), oval: true)
+
+                let dress = UIBezierPath()
+                dress.move(to: CGPoint(x: 128, y: 108))
+                dress.addLine(to: CGPoint(x: 120, y: 138))
+                dress.addLine(to: CGPoint(x: 100, y: 174))
+                dress.addLine(to: CGPoint(x: 156, y: 174))
+                dress.addLine(to: CGPoint(x: 136, y: 138))
+                dress.close()
+                hex(0x181124).setFill(); dress.fill()
+                hex(0xF4D484).setStroke(); dress.lineWidth = 2; dress.stroke()
+                hex(0x181124).setFill(); g.fillEllipse(in: CGRect(x: 119, y: 90, width: 18, height: 18))
+
+                let pStyle = NSMutableParagraphStyle(); pStyle.alignment = .center
+                let topAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 11), .foregroundColor: hex(0xF2A8BD), .paragraphStyle: pStyle]
+                ("ĐÊM HỘI THỜI TRANG" as NSString).draw(in: CGRect(x: 18, y: 29, width: 220, height: 18), withAttributes: topAttrs)
+                hex(0xE0B35E).setFill(); g.fill(CGRect(x: 38, y: 48, width: 180, height: 2))
+                let titleFont = UIFont(name: "Georgia-Bold", size: 25) ?? UIFont.boldSystemFont(ofSize: 25)
+                let titleAttrs: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: hex(0xFFEBB8), .paragraphStyle: pStyle]
+                ("NGỌC TRINH" as NSString).draw(in: CGRect(x: 18, y: 54, width: 220, height: 34), withAttributes: titleAttrs)
+                let banner = UIBezierPath(roundedRect: CGRect(x: 44, y: 188, width: 168, height: 22), cornerRadius: 4)
+                hex(0xCE9F46).setFill(); banner.fill()
+                let subAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 12.5), .foregroundColor: hex(0x1E152E), .paragraphStyle: pStyle]
+                ("GLAMOUR GALA" as NSString).draw(in: CGRect(x: 44, y: 191, width: 168, height: 18), withAttributes: subAttrs)
+                let footAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 9.8), .foregroundColor: hex(0xF5DBA0), .paragraphStyle: pStyle]
+                ("LIVE ON STAGE · VIP 2027" as NSString).draw(in: CGRect(x: 18, y: 217, width: 220, height: 16), withAttributes: footAttrs)
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1100, amplitude: 8, rnd: &rnd)
+
             default:
                 hex(0xF0E8D8).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
@@ -1094,6 +1265,10 @@ enum ProceduralTextures {
 
     private static func hex(_ value: Int) -> UIColor {
         rgb((value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF)
+    }
+
+    private static func hex(_ value: Int, _ alpha: CGFloat) -> UIColor {
+        hex(value).withAlphaComponent(alpha)
     }
 
     private static func addPixelNoise(_ g: CGContext, size: Int, pixelSize: Int, count: Int, amplitude: Int, rnd: inout DetRng) {

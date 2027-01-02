@@ -803,8 +803,8 @@ struct GameSceneView: UIViewRepresentable {
         vec3 wn = normalize((u_inverseViewTransform * vec4(_surface.normal, 0.0)).xyz);
         if (abs(wn.y) < 0.35 && wp.z >= 32.5) {
             float h = wp.y;
-            if (h >= -0.25 && h <= 1.12) {
-                float rowF = h * 3.8;
+            if (h >= -0.25 && h <= 1.88) {
+                float rowF = h * 3.4;
                 float row = floor(rowF);
                 float rowFrac = fract(rowF);
                 float rowSeed = fract(sin(row * 91.73) * 43758.5453);
@@ -830,8 +830,8 @@ struct GameSceneView: UIViewRepresentable {
                 stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
                 vec3 mortarCol = vec3(0.173, 0.149, 0.129);
                 _surface.diffuse.rgb = mix(mortarCol, stoneCol, mortar);
-            } else if (h > 1.12 && h <= 1.24) {
-                _surface.diffuse.rgb = (h <= 1.18) ? vec3(0.812, 0.769, 0.682) : vec3(0.929, 0.894, 0.812);
+            } else if (h > 1.88 && h <= 2.04) {
+                _surface.diffuse.rgb = (h <= 1.96) ? vec3(0.812, 0.769, 0.682) : vec3(0.929, 0.894, 0.812);
             }
         }
         """

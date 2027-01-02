@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.opengl.GLES20
 import android.opengl.GLUtils
 import com.example.game.map.BlockTexture
@@ -98,7 +99,7 @@ object TextureAtlasBuilder {
     }
 
     fun buildItalyObjTextures(): Map<Int, Int> {
-        val codes = intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+        val codes = intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
         val map = HashMap<Int, Int>(codes.size)
         for (code in codes) {
             val bmp = generateItalyCs16Bitmap(code)
@@ -1792,6 +1793,320 @@ object TextureAtlasBuilder {
                 canvas.drawRect(size * 0.5f - 4f, 28f, size * 0.5f + 4f, size - 28f, paint)
                 canvas.drawRect(28f, size * 0.5f - 4f, size - 28f, size * 0.5f + 4f, paint)
                 addPixelNoise(canvas, paint, size, 2, 500, 6, rnd)
+            }
+
+            // 16 & 17: Classic CS 1.6 Italian Shuttered Faux Window (17 adds white flower box with red geraniums)
+            16, 17 -> {
+                val hasFlowers = (matCode == 17)
+                // Soft warm wall ambient-occlusion border so shutters blend naturally on any stucco color
+                canvas.drawColor(Color.parseColor("#8C7A62"))
+                val wp = Paint(Paint.ANTI_ALIAS_FLAG)
+                paint.color = Color.parseColor("#3B2C20")
+                canvas.drawRect(3f, 8f, 253f, 240f, paint)
+
+                // Open dark walnut louvered shutters (left x=6..52, right x=204..250)
+                val shutterXs = intArrayOf(6, 204)
+                for (sx in shutterXs) {
+                    paint.color = Color.parseColor("#473323")
+                    canvas.drawRect(sx.toFloat(), 12f, (sx + 46).toFloat(), 230f, paint)
+                    // Raised shutter rail border
+                    paint.color = Color.parseColor("#5C432F")
+                    canvas.drawRect(sx.toFloat(), 12f, (sx + 46).toFloat(), 18f, paint)
+                    canvas.drawRect(sx.toFloat(), 222f, (sx + 46).toFloat(), 230f, paint)
+                    canvas.drawRect(sx.toFloat(), 114f, (sx + 46).toFloat(), 124f, paint)
+                    // Louvered horizontal slats
+                    for (ly in 24 until 216 step 9) {
+                        if (ly in 110..126) continue
+                        paint.color = Color.parseColor("#2A1D13")
+                        canvas.drawRect((sx + 5).toFloat(), ly.toFloat(), (sx + 41).toFloat(), (ly + 4).toFloat(), paint)
+                        paint.color = Color.parseColor("#654B35")
+                        canvas.drawRect((sx + 5).toFloat(), (ly + 4).toFloat(), (sx + 41).toFloat(), (ly + 6).toFloat(), paint)
+                    }
+                    // Tiny forged iron hinge straps
+                    val hx = if (sx < 100) (sx + 40).toFloat() else sx.toFloat()
+                    paint.color = Color.parseColor("#1D1916")
+                    canvas.drawRect(hx, 38f, hx + 6f, 46f, paint)
+                    canvas.drawRect(hx, 192f, hx + 6f, 200f, paint)
+                }
+
+                // Deep recessed window jamb & dark multi-pane glass
+                paint.color = Color.parseColor("#291E15")
+                canvas.drawRect(54f, 12f, 202f, 230f, paint)
+                wp.shader = LinearGradient(
+                    62f, 20f, 194f, 222f,
+                    intArrayOf(
+                        Color.parseColor("#3E4B57"),
+                        Color.parseColor("#20272E"),
+                        Color.parseColor("#2F2721")
+                    ),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(62f, 20f, 194f, 222f, wp)
+                wp.shader = null
+
+                // Faint warm interior linen curtains on left/right edges
+                wp.color = Color.argb(66, 212, 194, 158)
+                canvas.drawRect(62f, 20f, 84f, 222f, wp)
+                canvas.drawRect(172f, 20f, 194f, 222f, wp)
+                // Diagonal Mediterranean sky reflection sheen across glass
+                val sheen = Path().apply {
+                    moveTo(74f, 20f); lineTo(106f, 20f); lineTo(62f, 108f); lineTo(62f, 66f); close()
+                }
+                wp.color = Color.argb(46, 190, 218, 245)
+                canvas.drawPath(sheen, wp)
+                val sheen2 = Path().apply {
+                    moveTo(126f, 20f); lineTo(148f, 20f); lineTo(76f, 178f); lineTo(62f, 178f); close()
+                }
+                wp.color = Color.argb(28, 210, 226, 245)
+                canvas.drawPath(sheen2, wp)
+
+                // Wooden sash frame & 2x3 cross muntins
+                paint.color = Color.parseColor("#3A281A")
+                canvas.drawRect(58f, 16f, 198f, 26f, paint)
+                canvas.drawRect(58f, 216f, 198f, 226f, paint)
+                canvas.drawRect(58f, 16f, 68f, 226f, paint)
+                canvas.drawRect(188f, 16f, 198f, 226f, paint)
+                canvas.drawRect(123f, 16f, 133f, 226f, paint)
+                canvas.drawRect(58f, 84f, 198f, 92f, paint)
+                canvas.drawRect(58f, 152f, 198f, 160f, paint)
+                // Subtle sunlit highlight on muntin upper edge
+                paint.color = Color.parseColor("#6B5038")
+                canvas.drawRect(68f, 84f, 188f, 86f, paint)
+                canvas.drawRect(68f, 152f, 188f, 154f, paint)
+
+                // Carved pale limestone window sill + underside shadow
+                paint.color = Color.parseColor("#DED6C5")
+                canvas.drawRect(40f, 226f, 216f, 238f, paint)
+                paint.color = Color.parseColor("#F0E9DA")
+                canvas.drawRect(40f, 226f, 216f, 230f, paint)
+                paint.color = Color.parseColor("#8A8070")
+                canvas.drawRect(44f, 238f, 212f, 246f, paint)
+
+                if (hasFlowers) {
+                    // White stone window planter overflowing with CS 1.6 red geraniums
+                    paint.color = Color.parseColor("#C9C0AF")
+                    canvas.drawRect(58f, 198f, 198f, 228f, paint)
+                    paint.color = Color.parseColor("#ECE4D4")
+                    canvas.drawRect(54f, 192f, 202f, 200f, paint)
+                    paint.color = Color.parseColor("#8A8072")
+                    canvas.drawRect(58f, 222f, 198f, 228f, paint)
+                    // Layered olive-green foliage
+                    for (i in 0 until 24) {
+                        val lx = 64f + rnd.nextInt(128)
+                        val ly = 166f + rnd.nextInt(28)
+                        wp.color = if (i % 2 == 0) Color.parseColor("#35682F") else Color.parseColor("#518B3E")
+                        canvas.drawCircle(lx, ly, 7f + rnd.nextInt(5), wp)
+                    }
+                    // Scarlet-crimson geranium blossoms
+                    val flowerCols = intArrayOf(0xD9332D, 0xEE594A, 0xB8211E)
+                    for (i in 0 until 22) {
+                        val fx = 66f + rnd.nextInt(124)
+                        val fy = 162f + rnd.nextInt(28)
+                        wp.color = (0xFF000000.toInt()) or flowerCols[i % flowerCols.size]
+                        canvas.drawCircle(fx, fy, 4.5f + rnd.nextInt(3), wp)
+                    }
+                }
+                addPixelNoise(canvas, paint, size, 2, 1200, 9, rnd)
+            }
+
+            // 18: Market Vintage Editorial Gala Poster A — Crimson Velvet & Gold ("NGOC TRINH / FASHION SHOW")
+            18 -> {
+                val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                // Dark wood street frame + aged cream mat border
+                canvas.drawColor(Color.parseColor("#3B2418"))
+                p.color = Color.parseColor("#EADEC4")
+                canvas.drawRect(8f, 8f, 248f, 248f, p)
+                p.color = Color.parseColor("#B88C3D")
+                canvas.drawRect(14f, 14f, 242f, 242f, p)
+
+                // Deep crimson theater curtain gradient
+                p.shader = LinearGradient(
+                    0f, 18f, 0f, 238f,
+                    intArrayOf(Color.parseColor("#7A1326"), Color.parseColor("#4D0A18"), Color.parseColor("#2A050D")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(18f, 18f, 238f, 238f, p)
+                p.shader = null
+
+                // Soft draped velvet curtain folds on left & right sides
+                for (i in 0 until 4) {
+                    p.color = Color.argb(46, 15, 0, 6)
+                    canvas.drawRect((18 + i * 11).toFloat(), 18f, (24 + i * 11).toFloat(), 238f, p)
+                    canvas.drawRect((232 - i * 11).toFloat(), 18f, (238 - i * 11).toFloat(), 238f, p)
+                }
+
+                // Warm golden stage spotlight cone radiating down from top-center
+                val beam = Path().apply {
+                    moveTo(96f, 18f); lineTo(160f, 18f); lineTo(206f, 226f); lineTo(50f, 226f); close()
+                }
+                p.shader = LinearGradient(
+                    128f, 18f, 128f, 226f,
+                    intArrayOf(Color.argb(115, 255, 225, 148), Color.argb(38, 255, 198, 120), Color.argb(0, 255, 180, 100)),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawPath(beam, p)
+                p.shader = null
+
+                // Subtle golden spotlight halo + tasteful evening-gown runway silhouette
+                p.shader = RadialGradient(
+                    128f, 142f, 52f,
+                    intArrayOf(Color.argb(120, 255, 214, 130), Color.argb(0, 255, 214, 130)),
+                    null, Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(128f, 142f, 52f, p)
+                p.shader = null
+
+                val gown = Path().apply {
+                    moveTo(128f, 114f)
+                    cubicTo(118f, 118f, 118f, 138f, 121f, 148f)
+                    cubicTo(110f, 174f, 92f, 206f, 84f, 224f)
+                    lineTo(172f, 224f)
+                    cubicTo(164f, 206f, 146f, 174f, 135f, 148f)
+                    cubicTo(138f, 138f, 138f, 118f, 128f, 114f)
+                    close()
+                }
+                p.color = Color.parseColor("#1D0B11")
+                canvas.drawPath(gown, p)
+                p.color = Color.parseColor("#E8C474")
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 2f
+                canvas.drawPath(gown, p)
+                p.style = Paint.Style.FILL
+                p.color = Color.parseColor("#1D0B11")
+                canvas.drawCircle(128f, 102f, 10f, p)
+                // Gold tiara / spotlight glint & floating stars
+                p.color = Color.parseColor("#FCE29B")
+                canvas.drawCircle(128f, 91f, 3f, p)
+                val starPts = floatArrayOf(54f, 92f, 202f, 88f, 44f, 152f, 210f, 148f, 70f, 190f, 186f, 186f)
+                for (si in starPts.indices step 2) {
+                    canvas.drawCircle(starPts[si], starPts[si + 1], 2.5f, p)
+                }
+
+                // Editorial typography
+                p.textAlign = Paint.Align.CENTER
+                p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                p.color = Color.parseColor("#F5D88B")
+                p.textSize = 11.5f
+                canvas.drawText("SPECIAL EVENT · 2027", 128f, 39f, p)
+
+                // Thin gold rule
+                p.color = Color.parseColor("#C99E49")
+                canvas.drawRect(36f, 45f, 220f, 47f, p)
+
+                p.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                p.color = Color.parseColor("#FFF4D4")
+                p.textSize = 27f
+                canvas.drawText("NGỌC TRINH", 128f, 72f, p)
+
+                // Gold banner pill for subtitle
+                p.color = Color.parseColor("#D4A545")
+                canvas.drawRoundRect(RectF(42f, 202f, 214f, 222f), 4f, 4f, p)
+                p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                p.color = Color.parseColor("#3B0A16")
+                p.textSize = 13.5f
+                canvas.drawText("FASHION SHOW", 128f, 217f, p)
+
+                p.color = Color.parseColor("#F2D998")
+                p.textSize = 9.5f
+                canvas.drawText("RUNWAY · VIP NIGHT · MARKET", 128f, 234f, p)
+                addPixelNoise(canvas, paint, size, 2, 1100, 8, rnd)
+            }
+
+            // 19: Market Vintage Editorial Gala Poster B — Midnight Plum & Art-Deco Gold ("ĐÊM HỘI THỜI TRANG")
+            19 -> {
+                val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                canvas.drawColor(Color.parseColor("#2A1D12"))
+                p.color = Color.parseColor("#F0E4CC")
+                canvas.drawRect(8f, 8f, 248f, 248f, p)
+                p.color = Color.parseColor("#CE9F46")
+                canvas.drawRect(14f, 14f, 242f, 242f, p)
+
+                p.shader = LinearGradient(
+                    0f, 18f, 0f, 238f,
+                    intArrayOf(Color.parseColor("#1A162D"), Color.parseColor("#3A2040"), Color.parseColor("#161124")),
+                    floatArrayOf(0f, 0.52f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(18f, 18f, 238f, 238f, p)
+                p.shader = null
+
+                // Art-deco golden sunburst rays from center
+                p.color = Color.argb(65, 224, 178, 86)
+                for (i in 0 until 12) {
+                    val ang = Math.toRadians(i * 30.0)
+                    val cx = 128f
+                    val cy = 136f
+                    val x2 = cx + (kotlin.math.cos(ang) * 108.0).toFloat()
+                    val y2 = cy + (kotlin.math.sin(ang) * 108.0).toFloat()
+                    p.strokeWidth = 3f
+                    canvas.drawLine(cx, cy, x2, y2, p)
+                }
+
+                // Double diamond art-deco frame & runway stage arch
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 2f
+                p.color = Color.parseColor("#E0B35E")
+                canvas.drawRect(24f, 24f, 232f, 232f, p)
+                p.color = Color.parseColor("#E58FA5")
+                canvas.drawCircle(128f, 136f, 44f, p)
+                p.style = Paint.Style.FILL
+
+                // Stylized glamorous silhouette + glowing rose-gold ribbon ring
+                p.shader = RadialGradient(
+                    128f, 136f, 42f,
+                    intArrayOf(Color.argb(145, 244, 175, 194), Color.argb(0, 244, 175, 194)),
+                    null, Shader.TileMode.CLAMP
+                )
+                canvas.drawCircle(128f, 136f, 42f, p)
+                p.shader = null
+
+                val dress = Path().apply {
+                    moveTo(128f, 108f)
+                    lineTo(120f, 138f)
+                    lineTo(100f, 174f)
+                    lineTo(156f, 174f)
+                    lineTo(136f, 138f)
+                    close()
+                }
+                p.color = Color.parseColor("#181124")
+                canvas.drawPath(dress, p)
+                p.color = Color.parseColor("#F4D484")
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 2f
+                canvas.drawPath(dress, p)
+                p.style = Paint.Style.FILL
+                p.color = Color.parseColor("#181124")
+                canvas.drawCircle(128f, 99f, 9f, p)
+
+                // Editorial typography
+                p.textAlign = Paint.Align.CENTER
+                p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                p.color = Color.parseColor("#F2A8BD")
+                p.textSize = 11.5f
+                canvas.drawText("ĐÊM HỘI THỜI TRANG", 128f, 42f, p)
+
+                p.color = Color.parseColor("#E0B35E")
+                canvas.drawRect(38f, 48f, 218f, 50f, p)
+
+                p.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                p.color = Color.parseColor("#FFEBB8")
+                p.textSize = 27f
+                canvas.drawText("NGỌC TRINH", 128f, 77f, p)
+
+                p.color = Color.parseColor("#CE9F46")
+                canvas.drawRoundRect(RectF(44f, 188f, 212f, 210f), 4f, 4f, p)
+                p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                p.color = Color.parseColor("#1E152E")
+                p.textSize = 13f
+                canvas.drawText("GLAMOUR GALA", 128f, 204f, p)
+
+                p.color = Color.parseColor("#F5DBA0")
+                p.textSize = 10f
+                canvas.drawText("LIVE ON STAGE · VIP 2027", 128f, 226f, p)
+                addPixelNoise(canvas, paint, size, 2, 1100, 8, rnd)
             }
 
             else -> {

@@ -616,11 +616,11 @@ class GameRenderer(
                         discard;
                     }
                     // CS 1.6 irregular stacked drystone rubble wainscot + sculpted two-tone limestone cornice
-                    // Strictly along flat street ground level (z >= 32.5, y = 0) so no floating/diagonal bands appear.
+                    // Taller ~1.88m foundation matching classic cs_italy ref, strictly along flat street ground level (z >= 32.5, y = 0).
                     if (abs(matKind) < 0.06 && abs(n.y) < 0.35 && vViewPos.z >= 32.5) {
                         float h = vViewPos.y;
-                        if (h >= -0.25 && h <= 1.12) {
-                            float rowF = h * 3.8;
+                        if (h >= -0.25 && h <= 1.88) {
+                            float rowF = h * 3.4;
                             float row = floor(rowF);
                             float rowFrac = fract(rowF);
                             float rowSeed = fract(sin(row * 91.73) * 43758.5453);
@@ -646,8 +646,8 @@ class GameRenderer(
                             stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
                             vec3 mortarCol = vec3(0.173, 0.149, 0.129);
                             matAlbedo = mix(mortarCol, stoneCol, mortar);
-                        } else if (h > 1.12 && h <= 1.24) {
-                            matAlbedo = (h <= 1.18) ? vec3(0.812, 0.769, 0.682) : vec3(0.929, 0.894, 0.812);
+                        } else if (h > 1.88 && h <= 2.04) {
+                            matAlbedo = (h <= 1.96) ? vec3(0.812, 0.769, 0.682) : vec3(0.929, 0.894, 0.812);
                         }
                     }
                     vec3 totalLight = (hemiLight + dirLight) * 0.62 + bounceFill * 0.45;

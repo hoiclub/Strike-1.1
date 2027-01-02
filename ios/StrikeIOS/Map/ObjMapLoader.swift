@@ -264,8 +264,8 @@ enum ObjMapLoader {
             }
         }
 
-        var batchVerts = [[Float]](repeating: [], count: 16)
-        var batchIndices = [[UInt32]](repeating: [], count: 16)
+        var batchVerts = [[Float]](repeating: [], count: 20)
+        var batchIndices = [[UInt32]](repeating: [], count: 20)
 
         for t in 0..<validTris {
             let tc = t * 9
@@ -418,8 +418,8 @@ enum ObjMapLoader {
                                 } else if mx >= -27.5 && mx <= -17.0 && mz >= 40.0 && mz <= 56.0 && my <= 3.1 {
                                     matCode = 5; r = 1.0; g = 1.0; b = 1.0
                                 } else {
-                                    // Lower stone foundation plinth strictly along flat street ground level (z >= 32.5, y = 0)
-                                    if (mz >= 32.5 && y0 >= -0.25 && y0 <= 0.75 && y1 <= 1.45) || (mx <= -18 && mz <= -38 && my < 5.6) {
+                                    // Lower stone foundation plinth strictly along flat street ground level (z >= 32.5, y = 0..2.25m)
+                                    if (mz >= 32.5 && y0 >= -0.25 && y0 <= 1.45 && y1 <= 2.25) || (mx <= -18 && mz <= -38 && my < 5.6) {
                                         matCode = 5; r = 1.0; g = 1.0; b = 1.0
                                     } else {
                                         // 11. Varied Mediterranean Stucco House Facades (strong classic CS 1.6 cs_italy color separation)
@@ -499,11 +499,11 @@ enum ObjMapLoader {
             }
         }
 
-        // 12..14: Append iconic cs_italy framed oil paintings & arched Renaissance frescoes
+        // 12..19: Append framed oil paintings, frescoes, faux shuttered windows & Market fashion show posters
         appendWallPaintings(batchVerts: &batchVerts, batchIndices: &batchIndices)
 
         var batches: [ObjMaterialBatch] = []
-        for code in 0..<16 where !batchIndices[code].isEmpty {
+        for code in 0..<20 where !batchIndices[code].isEmpty {
             batches.append(ObjMaterialBatch(matCode: code, vertices: batchVerts[code], indices: batchIndices[code]))
         }
 
@@ -537,12 +537,42 @@ enum ObjMapLoader {
             Spec(matCode: 14, cx: 0.38, cy: 4.15, cz: -24.80, nx: -1, nz: 0, w: 1.95, h: 1.50),
             Spec(matCode: 12, cx: 0.38, cy: 4.35, cz: -37.10, nx: -1, nz: 0, w: 1.85, h: 2.20),
             Spec(matCode: 13, cx: 12.97, cy: 4.15, cz: -14.20, nx: -1, nz: 0, w: 1.95, h: 1.50),
-            Spec(matCode: 14, cx: -3.15, cy: 4.15, cz: 12.97, nx: 0, nz: -1, w: 1.95, h: 1.50)
+            Spec(matCode: 14, cx: -3.15, cy: 4.15, cz: 12.97, nx: 0, nz: -1, w: 1.95, h: 1.50),
+            // 16..17: Faux Shuttered Italian Windows on tall house facades
+            Spec(matCode: 16, cx: -11.82, cy: 4.80, cz: 35.50, nx: -1, nz: 0, w: 1.50, h: 2.15),
+            Spec(matCode: 17, cx: -11.82, cy: 4.80, cz: 39.50, nx: -1, nz: 0, w: 1.50, h: 2.15),
+            Spec(matCode: 16, cx: -11.82, cy: 7.60, cz: 35.50, nx: -1, nz: 0, w: 1.38, h: 1.95),
+            Spec(matCode: 16, cx: -11.82, cy: 7.60, cz: 39.50, nx: -1, nz: 0, w: 1.38, h: 1.95),
+            Spec(matCode: 17, cx: -18.50, cy: 4.80, cz: 51.99, nx: 0, nz: -1, w: 1.48, h: 2.10),
+            Spec(matCode: 16, cx: -24.50, cy: 4.80, cz: 51.99, nx: 0, nz: -1, w: 1.48, h: 2.10),
+            Spec(matCode: 16, cx: -15.50, cy: 7.60, cz: 60.52, nx: 0, nz: -1, w: 1.40, h: 2.00),
+            Spec(matCode: 17, cx: -20.50, cy: 7.60, cz: 60.52, nx: 0, nz: -1, w: 1.40, h: 2.00),
+            Spec(matCode: 17, cx: 8.00, cy: 7.80, cz: 1.66, nx: 0, nz: 1, w: 1.42, h: 2.00),
+            Spec(matCode: 16, cx: 12.60, cy: 7.80, cz: 1.66, nx: 0, nz: 1, w: 1.42, h: 2.00),
+            Spec(matCode: 16, cx: 3.28, cy: 7.50, cz: 3.40, nx: 1, nz: 0, w: 1.42, h: 2.00),
+            Spec(matCode: 17, cx: 3.28, cy: 7.50, cz: 7.60, nx: 1, nz: 0, w: 1.42, h: 2.00),
+            Spec(matCode: 16, cx: -5.31, cy: 7.40, cz: 7.00, nx: -1, nz: 0, w: 1.40, h: 1.95),
+            Spec(matCode: 16, cx: -5.25, cy: 8.10, cz: -18.50, nx: 1, nz: 0, w: 1.50, h: 2.15),
+            Spec(matCode: 17, cx: -5.25, cy: 8.10, cz: -34.00, nx: 1, nz: 0, w: 1.50, h: 2.15),
+            Spec(matCode: 16, cx: -5.25, cy: 8.10, cz: -41.50, nx: 1, nz: 0, w: 1.50, h: 2.15),
+            Spec(matCode: 17, cx: -5.25, cy: 4.90, cz: -18.50, nx: 1, nz: 0, w: 1.42, h: 2.00),
+            Spec(matCode: 16, cx: -5.25, cy: 4.90, cz: -34.00, nx: 1, nz: 0, w: 1.42, h: 2.00),
+            Spec(matCode: 17, cx: 0.38, cy: 7.80, cz: -25.00, nx: -1, nz: 0, w: 1.45, h: 2.10),
+            Spec(matCode: 16, cx: 0.38, cy: 7.80, cz: -37.00, nx: -1, nz: 0, w: 1.45, h: 2.10),
+            Spec(matCode: 16, cx: 3.00, cy: 10.60, cz: -47.17, nx: 0, nz: -1, w: 1.45, h: 2.10),
+            Spec(matCode: 17, cx: 9.50, cy: 10.60, cz: -47.17, nx: 0, nz: -1, w: 1.45, h: 2.10),
+            // 18..19: Market Square Vintage Gala Fashion Show Posters (Ngoc Trinh Show — tasteful editorial graphics)
+            Spec(matCode: 18, cx: 3.28, cy: 4.10, cz: 4.20, nx: 1, nz: 0, w: 1.45, h: 2.05),
+            Spec(matCode: 19, cx: 3.28, cy: 4.10, cz: 7.40, nx: 1, nz: 0, w: 1.45, h: 2.05),
+            Spec(matCode: 19, cx: 11.40, cy: 4.05, cz: 1.66, nx: 0, nz: 1, w: 1.45, h: 2.05),
+            Spec(matCode: 18, cx: 14.30, cy: 4.05, cz: 1.66, nx: 0, nz: 1, w: 1.45, h: 2.05),
+            Spec(matCode: 18, cx: 12.00, cy: 4.05, cz: 19.88, nx: 0, nz: -1, w: 1.45, h: 2.05)
         ]
 
         for p in specs {
-            let rx = -p.nz
-            let rz = p.nx
+            // Viewer looks -normal, so screen-right = (-n) x up = (nz, 0, -nx) so text reads left-to-right
+            let rx = p.nz
+            let rz = -p.nx
             let hw = p.w * 0.5
             let hh = p.h * 0.5
 
