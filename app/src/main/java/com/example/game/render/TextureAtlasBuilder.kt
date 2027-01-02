@@ -99,7 +99,7 @@ object TextureAtlasBuilder {
     }
 
     fun buildItalyObjTextures(): Map<Int, Int> {
-        val codes = intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
+        val codes = intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)
         val map = HashMap<Int, Int>(codes.size)
         for (code in codes) {
             val bmp = generateItalyCs16Bitmap(code)
@@ -772,7 +772,7 @@ object TextureAtlasBuilder {
                     BlockTexture.ITALY_STUCCO -> {
                         val grit = rnd.nextInt(-6, 7)
                         val bottomWeather = if (y > 54) -12 else 0
-                        rgb(224 + grit + bottomWeather, 204 + grit + bottomWeather, 166 + grit + bottomWeather)
+                        rgb(228 + grit + bottomWeather, 222 + grit + bottomWeather, 210 + grit + bottomWeather)
                     }
                     BlockTexture.TERRACOTTA -> {
                         val ridge = (x % 8)
@@ -919,9 +919,9 @@ object TextureAtlasBuilder {
                         val stonePatch = (y > 54) && ((x / 10 + y / 5) % 2 == 0)
                         val plaster = ((x * 3 + y * 5) % 23 == 0)
                         when {
-                            stonePatch -> rgb(146 + n, 134 + n, 114 + n)
-                            plaster -> rgb(206 + baseWear + n, 174 + baseWear + n, 108 + baseWear + n)
-                            else -> rgb(224 + baseWear + n, 192 + baseWear + n, 122 + baseWear + n)
+                            stonePatch -> rgb(146 + n, 140 + n, 130 + n)
+                            plaster -> rgb(212 + baseWear + n, 200 + baseWear + n, 174 + baseWear + n)
+                            else -> rgb(226 + baseWear + n, 214 + baseWear + n, 188 + baseWear + n)
                         }
                     }
                     BlockTexture.ITALY_WALL_SALMON -> {
@@ -1241,9 +1241,9 @@ object TextureAtlasBuilder {
                 addPixelNoise(canvas, paint, size, 2, 1800, 14, rnd)
             }
 
-            // 0: Organic Troweled Italian Stucco Plaster (neutral warm ivory so building vertex tints shine vividly)
+            // 0: Organic Troweled Italian Stucco Plaster (clean pale limestone so building tints stay natural, not yellow)
             0 -> {
-                canvas.drawColor(Color.parseColor("#EFE4CE"))
+                canvas.drawColor(Color.parseColor("#F0ECE4"))
                 val plasterPaint = Paint(Paint.ANTI_ALIAS_FLAG)
                 for (i in 0 until 220) {
                     val px = rnd.nextInt(size).toFloat()
@@ -1252,10 +1252,10 @@ object TextureAtlasBuilder {
                     val ph = 10f + rnd.nextInt(26)
                     val shift = rnd.nextInt(-8, 9)
                     plasterPaint.color = when (i % 4) {
-                        0 -> Color.argb(92, (0xF8 + shift).coerceIn(0, 255), (0xF0 + shift).coerceIn(0, 255), (0xE0 + shift).coerceIn(0, 255))
-                        1 -> Color.argb(88, (0xE2 + shift).coerceIn(0, 255), (0xD4 + shift).coerceIn(0, 255), (0xBC + shift).coerceIn(0, 255))
-                        2 -> Color.argb(72, (0xCF + shift).coerceIn(0, 255), (0xBE + shift).coerceIn(0, 255), (0xA2 + shift).coerceIn(0, 255))
-                        else -> Color.argb(60, (0xD8 + shift).coerceIn(0, 255), (0xD3 + shift).coerceIn(0, 255), (0xC3 + shift).coerceIn(0, 255))
+                        0 -> Color.argb(92, (0xF7 + shift).coerceIn(0, 255), (0xF4 + shift).coerceIn(0, 255), (0xED + shift).coerceIn(0, 255))
+                        1 -> Color.argb(88, (0xE2 + shift).coerceIn(0, 255), (0xDC + shift).coerceIn(0, 255), (0xD1 + shift).coerceIn(0, 255))
+                        2 -> Color.argb(72, (0xCE + shift).coerceIn(0, 255), (0xC6 + shift).coerceIn(0, 255), (0xB8 + shift).coerceIn(0, 255))
+                        else -> Color.argb(60, (0xD6 + shift).coerceIn(0, 255), (0xD4 + shift).coerceIn(0, 255), (0xCC + shift).coerceIn(0, 255))
                     }
                     for (ox in intArrayOf(0, -size, size)) {
                         for (oy in intArrayOf(0, -size, size)) {
@@ -1910,203 +1910,416 @@ object TextureAtlasBuilder {
                 addPixelNoise(canvas, paint, size, 2, 1200, 9, rnd)
             }
 
-            // 18: Market Vintage Editorial Gala Poster A — Crimson Velvet & Gold ("NGOC TRINH / FASHION SHOW")
+            // 18: Market CS 1.6 Tactical Poster A — "COUNTER-STRIKE / 1.6 CLASSIC"
             18 -> {
                 val p = Paint(Paint.ANTI_ALIAS_FLAG)
-                // Dark wood street frame + aged cream mat border
-                canvas.drawColor(Color.parseColor("#3B2418"))
-                p.color = Color.parseColor("#EADEC4")
+                // Weathered paper edge & dark tactical border
+                canvas.drawColor(Color.parseColor("#CFC7B4"))
+                p.color = Color.parseColor("#1D2229")
                 canvas.drawRect(8f, 8f, 248f, 248f, p)
-                p.color = Color.parseColor("#B88C3D")
-                canvas.drawRect(14f, 14f, 242f, 242f, p)
+                p.color = Color.parseColor("#E39D25")
+                canvas.drawRect(13f, 13f, 243f, 243f, p)
 
-                // Deep crimson theater curtain gradient
+                // Deep gunmetal-steel tactical backdrop gradient
                 p.shader = LinearGradient(
-                    0f, 18f, 0f, 238f,
-                    intArrayOf(Color.parseColor("#7A1326"), Color.parseColor("#4D0A18"), Color.parseColor("#2A050D")),
-                    floatArrayOf(0f, 0.55f, 1f),
+                    0f, 17f, 0f, 239f,
+                    intArrayOf(Color.parseColor("#17202A"), Color.parseColor("#253445"), Color.parseColor("#14191F")),
+                    floatArrayOf(0f, 0.56f, 1f),
                     Shader.TileMode.CLAMP
                 )
-                canvas.drawRect(18f, 18f, 238f, 238f, p)
+                canvas.drawRect(17f, 17f, 239f, 239f, p)
                 p.shader = null
 
-                // Soft draped velvet curtain folds on left & right sides
-                for (i in 0 until 4) {
-                    p.color = Color.argb(46, 15, 0, 6)
-                    canvas.drawRect((18 + i * 11).toFloat(), 18f, (24 + i * 11).toFloat(), 238f, p)
-                    canvas.drawRect((232 - i * 11).toFloat(), 18f, (238 - i * 11).toFloat(), 238f, p)
+                // Subtle tactical radar grid overlay
+                p.color = Color.argb(28, 170, 200, 224)
+                p.strokeWidth = 1f
+                for (g in 36 until 236 step 20) {
+                    canvas.drawLine(g.toFloat(), 17f, g.toFloat(), 239f, p)
+                    canvas.drawLine(17f, g.toFloat(), 239f, g.toFloat(), p)
                 }
 
-                // Warm golden stage spotlight cone radiating down from top-center
-                val beam = Path().apply {
-                    moveTo(96f, 18f); lineTo(160f, 18f); lineTo(206f, 226f); lineTo(50f, 226f); close()
-                }
-                p.shader = LinearGradient(
-                    128f, 18f, 128f, 226f,
-                    intArrayOf(Color.argb(115, 255, 225, 148), Color.argb(38, 255, 198, 120), Color.argb(0, 255, 180, 100)),
-                    floatArrayOf(0f, 0.55f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                canvas.drawPath(beam, p)
-                p.shader = null
-
-                // Subtle golden spotlight halo + tasteful evening-gown runway silhouette
+                // Iconic golden CS amber burst halo behind operator
                 p.shader = RadialGradient(
-                    128f, 142f, 52f,
-                    intArrayOf(Color.argb(120, 255, 214, 130), Color.argb(0, 255, 214, 130)),
-                    null, Shader.TileMode.CLAMP
+                    128f, 134f, 76f,
+                    intArrayOf(Color.argb(225, 245, 174, 46), Color.argb(120, 214, 128, 22), Color.argb(0, 214, 128, 22)),
+                    floatArrayOf(0f, 0.58f, 1f),
+                    Shader.TileMode.CLAMP
                 )
-                canvas.drawCircle(128f, 142f, 52f, p)
+                canvas.drawCircle(128f, 134f, 76f, p)
                 p.shader = null
 
-                val gown = Path().apply {
-                    moveTo(128f, 114f)
-                    cubicTo(118f, 118f, 118f, 138f, 121f, 148f)
-                    cubicTo(110f, 174f, 92f, 206f, 84f, 224f)
-                    lineTo(172f, 224f)
-                    cubicTo(164f, 206f, 146f, 174f, 135f, 148f)
-                    cubicTo(138f, 138f, 138f, 118f, 128f, 114f)
+                // Bold dark amber emblem ring
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 5f
+                p.color = Color.parseColor("#F0B441")
+                canvas.drawCircle(128f, 134f, 58f, p)
+                p.style = Paint.Style.FILL
+
+                // Iconic Counter-Terrorist operator silhouette aiming rifle
+                p.color = Color.parseColor("#0F141A")
+                // Helmet & tactical headphones
+                canvas.drawOval(RectF(98f, 78f, 138f, 114f), p)
+                canvas.drawRect(94f, 94f, 142f, 106f, p)
+                // Goggle visor blue glint
+                p.color = Color.parseColor("#5EC2F2")
+                canvas.drawRoundRect(RectF(118f, 93f, 137f, 102f), 3f, 3f, p)
+                // Torso, vest & shoulder armor
+                p.color = Color.parseColor("#0F141A")
+                val body = Path().apply {
+                    moveTo(76f, 198f)
+                    lineTo(84f, 132f)
+                    lineTo(100f, 114f)
+                    lineTo(140f, 114f)
+                    lineTo(158f, 136f)
+                    lineTo(168f, 198f)
                     close()
                 }
-                p.color = Color.parseColor("#1D0B11")
-                canvas.drawPath(gown, p)
-                p.color = Color.parseColor("#E8C474")
-                p.style = Paint.Style.STROKE
-                p.strokeWidth = 2f
-                canvas.drawPath(gown, p)
-                p.style = Paint.Style.FILL
-                p.color = Color.parseColor("#1D0B11")
-                canvas.drawCircle(128f, 102f, 10f, p)
-                // Gold tiara / spotlight glint & floating stars
-                p.color = Color.parseColor("#FCE29B")
-                canvas.drawCircle(128f, 91f, 3f, p)
-                val starPts = floatArrayOf(54f, 92f, 202f, 88f, 44f, 152f, 210f, 148f, 70f, 190f, 186f, 186f)
-                for (si in starPts.indices step 2) {
-                    canvas.drawCircle(starPts[si], starPts[si + 1], 2.5f, p)
+                canvas.drawPath(body, p)
+                // Subtle olive vest straps & highlight
+                p.color = Color.parseColor("#35453C")
+                canvas.drawRect(98f, 122f, 108f, 178f, p)
+                canvas.drawRect(132f, 122f, 142f, 178f, p)
+                // Tactical M4 rifle held diagonally across chest
+                p.color = Color.parseColor("#11161C")
+                val rifle = Path().apply {
+                    moveTo(86f, 162f)
+                    lineTo(198f, 116f)
+                    lineTo(203f, 124f)
+                    lineTo(92f, 172f)
+                    close()
                 }
+                canvas.drawPath(rifle, p)
+                // Carry handle, barrel & front sight
+                canvas.drawRect(142f, 124f, 166f, 132f, p)
+                canvas.drawRect(194f, 112f, 200f, 122f, p)
+                canvas.drawRect(128f, 152f, 138f, 176f, p) // magazine
 
-                // Editorial typography
+                // Subtle golden rim highlight along rifle top
+                p.strokeWidth = 2f
+                p.color = Color.parseColor("#F7CB6A")
+                canvas.drawLine(90f, 162f, 200f, 116f, p)
+
+                // Tactical yellow-orange crosshair reticle upper-right
+                val rx = 196f
+                val ry = 88f
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 2.5f
+                p.color = Color.parseColor("#F7BE38")
+                canvas.drawCircle(rx, ry, 18f, p)
+                canvas.drawLine(rx - 26f, ry, rx - 10f, ry, p)
+                canvas.drawLine(rx + 10f, ry, rx + 26f, ry, p)
+                canvas.drawLine(rx, ry - 26f, rx, ry - 10f, p)
+                canvas.drawLine(rx, ry + 10f, rx, ry + 26f, p)
+                p.style = Paint.Style.FILL
+                p.color = Color.parseColor("#FF5733")
+                canvas.drawCircle(rx, ry, 3f, p)
+
+                // Masking-tape corner strips so poster looks pasted onto stucco wall
+                p.color = Color.argb(190, 224, 214, 188)
+                canvas.save(); canvas.rotate(-42f, 22f, 22f); canvas.drawRect(4f, 15f, 42f, 29f, p); canvas.restore()
+                canvas.save(); canvas.rotate(42f, 234f, 22f); canvas.drawRect(214f, 15f, 252f, 29f, p); canvas.restore()
+
+                // Bold CS 1.6 typography
                 p.textAlign = Paint.Align.CENTER
                 p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                p.color = Color.parseColor("#F5D88B")
-                p.textSize = 11.5f
-                canvas.drawText("SPECIAL EVENT · 2027", 128f, 39f, p)
+                p.color = Color.parseColor("#F2A829")
+                p.textSize = 11f
+                canvas.drawText("STRIKE 1.0 · SPECIAL EDITION", 128f, 38f, p)
 
-                // Thin gold rule
-                p.color = Color.parseColor("#C99E49")
-                canvas.drawRect(36f, 45f, 220f, 47f, p)
+                p.color = Color.parseColor("#0D1217")
+                p.textSize = 23f
+                canvas.drawText("COUNTER-STRIKE", 129f, 64f, p)
+                p.color = Color.parseColor("#F5F1E6")
+                canvas.drawText("COUNTER-STRIKE", 128f, 63f, p)
 
-                p.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                p.color = Color.parseColor("#FFF4D4")
-                p.textSize = 27f
-                canvas.drawText("NGỌC TRINH", 128f, 72f, p)
+                p.color = Color.parseColor("#E39D25")
+                canvas.drawRoundRect(RectF(42f, 198f, 214f, 220f), 4f, 4f, p)
+                p.color = Color.parseColor("#181E24")
+                p.textSize = 14f
+                canvas.drawText("1.6 CLASSIC", 128f, 214f, p)
 
-                // Gold banner pill for subtitle
-                p.color = Color.parseColor("#D4A545")
-                canvas.drawRoundRect(RectF(42f, 202f, 214f, 222f), 4f, 4f, p)
-                p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                p.color = Color.parseColor("#3B0A16")
-                p.textSize = 13.5f
-                canvas.drawText("FASHION SHOW", 128f, 217f, p)
-
-                p.color = Color.parseColor("#F2D998")
+                p.color = Color.parseColor("#D8DEE6")
                 p.textSize = 9.5f
-                canvas.drawText("RUNWAY · VIP NIGHT · MARKET", 128f, 234f, p)
-                addPixelNoise(canvas, paint, size, 2, 1100, 8, rnd)
+                canvas.drawText("CT vs T · TACTICAL SHOOTER", 128f, 234f, p)
+                addPixelNoise(canvas, paint, size, 2, 1100, 9, rnd)
             }
 
-            // 19: Market Vintage Editorial Gala Poster B — Midnight Plum & Art-Deco Gold ("ĐÊM HỘI THỜI TRANG")
+            // 19: Market CS 1.6 Poster B — "CS_ITALY / HOSTAGE RESCUE"
             19 -> {
                 val p = Paint(Paint.ANTI_ALIAS_FLAG)
-                canvas.drawColor(Color.parseColor("#2A1D12"))
-                p.color = Color.parseColor("#F0E4CC")
+                canvas.drawColor(Color.parseColor("#CBBFA9"))
+                p.color = Color.parseColor("#1E252D")
                 canvas.drawRect(8f, 8f, 248f, 248f, p)
-                p.color = Color.parseColor("#CE9F46")
-                canvas.drawRect(14f, 14f, 242f, 242f, p)
+                p.color = Color.parseColor("#D96E32")
+                canvas.drawRect(13f, 13f, 243f, 243f, p)
 
+                // Crisp Mediterranean twilight-blue to warm dusty-terracotta horizon
                 p.shader = LinearGradient(
-                    0f, 18f, 0f, 238f,
-                    intArrayOf(Color.parseColor("#1A162D"), Color.parseColor("#3A2040"), Color.parseColor("#161124")),
-                    floatArrayOf(0f, 0.52f, 1f),
+                    0f, 17f, 0f, 185f,
+                    intArrayOf(Color.parseColor("#1C2F4A"), Color.parseColor("#3B5E82"), Color.parseColor("#D49B6A")),
+                    floatArrayOf(0f, 0.58f, 1f),
                     Shader.TileMode.CLAMP
                 )
-                canvas.drawRect(18f, 18f, 238f, 238f, p)
+                canvas.drawRect(17f, 17f, 239f, 185f, p)
                 p.shader = null
 
-                // Art-deco golden sunburst rays from center
-                p.color = Color.argb(65, 224, 178, 86)
-                for (i in 0 until 12) {
-                    val ang = Math.toRadians(i * 30.0)
-                    val cx = 128f
-                    val cy = 136f
-                    val x2 = cx + (kotlin.math.cos(ang) * 108.0).toFloat()
-                    val y2 = cy + (kotlin.math.sin(ang) * 108.0).toFloat()
-                    p.strokeWidth = 3f
-                    canvas.drawLine(cx, cy, x2, y2, p)
+                // Stylized Italian village archway & terracotta roofline silhouette
+                p.color = Color.parseColor("#2A211B")
+                canvas.drawRect(17f, 142f, 239f, 239f, p)
+                canvas.drawRect(30f, 114f, 88f, 148f, p)
+                canvas.drawRect(166f, 102f, 224f, 148f, p)
+                canvas.drawOval(RectF(108f, 128f, 148f, 186f), p)
+                // Terracotta roof triangle on left building
+                p.color = Color.parseColor("#B54B32")
+                val leftRoof = Path().apply {
+                    moveTo(24f, 115f); lineTo(59f, 94f); lineTo(94f, 115f); close()
                 }
+                canvas.drawPath(leftRoof, p)
+                val rightRoof = Path().apply {
+                    moveTo(160f, 103f); lineTo(195f, 82f); lineTo(230f, 103f); close()
+                }
+                canvas.drawPath(rightRoof, p)
 
-                // Double diamond art-deco frame & runway stage arch
-                p.style = Paint.Style.STROKE
-                p.strokeWidth = 2f
-                p.color = Color.parseColor("#E0B35E")
-                canvas.drawRect(24f, 24f, 232f, 232f, p)
-                p.color = Color.parseColor("#E58FA5")
-                canvas.drawCircle(128f, 136f, 44f, p)
-                p.style = Paint.Style.FILL
-
-                // Stylized glamorous silhouette + glowing rose-gold ribbon ring
+                // Large central CS sniper target emblem & orange ring
                 p.shader = RadialGradient(
-                    128f, 136f, 42f,
-                    intArrayOf(Color.argb(145, 244, 175, 194), Color.argb(0, 244, 175, 194)),
+                    128f, 116f, 48f,
+                    intArrayOf(Color.argb(180, 238, 124, 52), Color.argb(0, 238, 124, 52)),
                     null, Shader.TileMode.CLAMP
                 )
-                canvas.drawCircle(128f, 136f, 42f, p)
+                canvas.drawCircle(128f, 116f, 48f, p)
                 p.shader = null
 
-                val dress = Path().apply {
-                    moveTo(128f, 108f)
-                    lineTo(120f, 138f)
-                    lineTo(100f, 174f)
-                    lineTo(156f, 174f)
-                    lineTo(136f, 138f)
-                    close()
-                }
-                p.color = Color.parseColor("#181124")
-                canvas.drawPath(dress, p)
-                p.color = Color.parseColor("#F4D484")
                 p.style = Paint.Style.STROKE
+                p.strokeWidth = 4.5f
+                p.color = Color.parseColor("#F2B84B")
+                canvas.drawCircle(128f, 116f, 38f, p)
+                p.strokeWidth = 2.5f
+                p.color = Color.parseColor("#FFFFFF")
+                canvas.drawLine(78f, 116f, 106f, 116f, p)
+                canvas.drawLine(150f, 116f, 178f, 116f, p)
+                canvas.drawLine(128f, 66f, 128f, 94f, p)
+                canvas.drawLine(128f, 138f, 128f, 166f, p)
+                // Stylized crossed rifle silhouette inside ring
+                p.strokeWidth = 5f
+                p.color = Color.parseColor("#141920")
+                canvas.drawLine(104f, 138f, 152f, 94f, p)
+                canvas.drawLine(104f, 94f, 152f, 138f, p)
                 p.strokeWidth = 2f
-                canvas.drawPath(dress, p)
+                p.color = Color.parseColor("#FFE094")
+                canvas.drawLine(105f, 137f, 151f, 95f, p)
+                canvas.drawLine(105f, 95f, 151f, 137f, p)
                 p.style = Paint.Style.FILL
-                p.color = Color.parseColor("#181124")
-                canvas.drawCircle(128f, 99f, 9f, p)
+                p.color = Color.parseColor("#E3432D")
+                canvas.drawCircle(128f, 116f, 5f, p)
 
-                // Editorial typography
+                // Diagonal corner tape strips
+                p.color = Color.argb(190, 224, 214, 188)
+                canvas.save(); canvas.rotate(-42f, 22f, 22f); canvas.drawRect(4f, 15f, 42f, 29f, p); canvas.restore()
+                canvas.save(); canvas.rotate(42f, 234f, 22f); canvas.drawRect(214f, 15f, 252f, 29f, p); canvas.restore()
+
+                // Bold CS_ITALY typography
                 p.textAlign = Paint.Align.CENTER
                 p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                p.color = Color.parseColor("#F2A8BD")
-                p.textSize = 11.5f
-                canvas.drawText("ĐÊM HỘI THỜI TRANG", 128f, 42f, p)
+                p.color = Color.parseColor("#F5C36A")
+                p.textSize = 11f
+                canvas.drawText("MAP BRIEFING · MARKET", 128f, 36f, p)
 
-                p.color = Color.parseColor("#E0B35E")
-                canvas.drawRect(38f, 48f, 218f, 50f, p)
+                p.color = Color.parseColor("#0D1218")
+                p.textSize = 31f
+                canvas.drawText("CS_ITALY", 129f, 68f, p)
+                p.color = Color.parseColor("#FFF8E8")
+                canvas.drawText("CS_ITALY", 128f, 67f, p)
 
-                p.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                p.color = Color.parseColor("#FFEBB8")
-                p.textSize = 27f
-                canvas.drawText("NGỌC TRINH", 128f, 77f, p)
+                p.color = Color.parseColor("#D96E32")
+                canvas.drawRoundRect(RectF(36f, 192f, 220f, 216f), 4f, 4f, p)
+                p.color = Color.parseColor("#FFF8EE")
+                p.textSize = 13.5f
+                canvas.drawText("HOSTAGE RESCUE", 128f, 209f, p)
 
-                p.color = Color.parseColor("#CE9F46")
-                canvas.drawRoundRect(RectF(44f, 188f, 212f, 210f), 4f, 4f, p)
-                p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                p.color = Color.parseColor("#1E152E")
-                p.textSize = 13f
-                canvas.drawText("GLAMOUR GALA", 128f, 204f, p)
+                p.color = Color.parseColor("#E6D3B3")
+                p.textSize = 9.5f
+                canvas.drawText("COUNTER-STRIKE · PLAY NOW", 128f, 232f, p)
+                addPixelNoise(canvas, paint, size, 2, 1100, 9, rnd)
+            }
 
-                p.color = Color.parseColor("#F5DBA0")
-                p.textSize = 10f
-                canvas.drawText("LIVE ON STAGE · VIP 2027", 128f, 226f, p)
-                addPixelNoise(canvas, paint, size, 2, 1100, 8, rnd)
+            // 20: Classic Italian Arched Closed Double Oak Street Door
+            20 -> {
+                val ap = Paint(Paint.ANTI_ALIAS_FLAG)
+                // Weathered stone surround backdrop (matches rough wainscot edge)
+                canvas.drawColor(Color.parseColor("#6B6357"))
+                // Carved pale limestone outer frame & semicircular arch voussoir ring
+                ap.color = Color.parseColor("#BFB5A2")
+                canvas.drawRect(14f, 68f, 242f, 244f, ap)
+                canvas.drawArc(RectF(14f, 8f, 242f, 164f), 180f, 180f, true, ap)
+                // Voussoir stone joints & keystone highlight
+                ap.color = Color.parseColor("#544B3F")
+                ap.style = Paint.Style.STROKE
+                ap.strokeWidth = 2f
+                for (i in 0..8) {
+                    val ang = Math.toRadians(180.0 + i * 22.5)
+                    val cx = 128f
+                    val cy = 86f
+                    canvas.drawLine(
+                        cx + (kotlin.math.cos(ang) * 86.0).toFloat(),
+                        cy + (kotlin.math.sin(ang) * 56.0).toFloat(),
+                        cx + (kotlin.math.cos(ang) * 114.0).toFloat(),
+                        cy + (kotlin.math.sin(ang) * 78.0).toFloat(),
+                        ap
+                    )
+                }
+                ap.style = Paint.Style.FILL
+                ap.color = Color.parseColor("#DCD3C1")
+                canvas.drawRect(114f, 6f, 142f, 34f, ap)
+
+                // Dark recessed arched doorway opening
+                ap.color = Color.parseColor("#1D1610")
+                canvas.drawRect(36f, 76f, 220f, 244f, ap)
+                canvas.drawArc(RectF(36f, 28f, 220f, 144f), 180f, 180f, true, ap)
+
+                // Arched transom fanlight with dark twilight glass & wrought-iron radial bars
+                ap.color = Color.parseColor("#2A3540")
+                canvas.drawArc(RectF(44f, 34f, 212f, 134f), 180f, 180f, true, ap)
+                ap.color = Color.parseColor("#1E1915")
+                ap.style = Paint.Style.STROKE
+                ap.strokeWidth = 3f
+                for (i in 0..6) {
+                    val ang = Math.toRadians(180.0 + i * 30.0)
+                    canvas.drawLine(
+                        128f, 84f,
+                        128f + (kotlin.math.cos(ang) * 84.0).toFloat(),
+                        84f + (kotlin.math.sin(ang) * 50.0).toFloat(),
+                        ap
+                    )
+                }
+                ap.style = Paint.Style.FILL
+
+                // Heavy horizontal transom beam
+                paint.color = Color.parseColor("#3D2717")
+                canvas.drawRect(38f, 82f, 218f, 94f, paint)
+                paint.color = Color.parseColor("#5C3D25")
+                canvas.drawRect(38f, 82f, 218f, 85f, paint)
+
+                // Double walnut-oak door leaves (left 44..126, right 130..212)
+                for (dx in intArrayOf(44, 130)) {
+                    paint.color = Color.parseColor("#52341D")
+                    canvas.drawRect(dx.toFloat(), 94f, (dx + 82).toFloat(), 240f, paint)
+                    // Vertical wood planks & subtle grain
+                    for (px in 0 until 82 step 16) {
+                        val tone = if ((px / 16) % 2 == 0) 6 else -6
+                        paint.color = rgb(0x56 + tone, 0x37 + tone / 2, 0x20 + tone / 2)
+                        canvas.drawRect((dx + px).toFloat(), 94f, (dx + px + 14).toFloat(), 240f, paint)
+                        paint.color = Color.parseColor("#2B1A0E")
+                        canvas.drawRect((dx + px + 14).toFloat(), 94f, (dx + px + 16).toFloat(), 240f, paint)
+                    }
+                    // Carved recessed upper & lower decorative panels
+                    for (py in intArrayOf(108, 174)) {
+                        val ph = if (py == 108) 54f else 52f
+                        paint.color = Color.parseColor("#2E1C0F")
+                        canvas.drawRect((dx + 12).toFloat(), py.toFloat(), (dx + 70).toFloat(), py + ph, paint)
+                        paint.color = Color.parseColor("#6A472B")
+                        canvas.drawRect((dx + 16).toFloat(), (py + 4).toFloat(), (dx + 66).toFloat(), py + ph - 4f, paint)
+                        paint.color = Color.parseColor("#472C19")
+                        canvas.drawRect((dx + 20).toFloat(), (py + 8).toFloat(), (dx + 62).toFloat(), py + ph - 8f, paint)
+                    }
+                }
+                // Center meeting astragal shadow seam
+                paint.color = Color.parseColor("#1D120A")
+                canvas.drawRect(126f, 94f, 130f, 240f, paint)
+
+                // Forged iron strap hinges
+                paint.color = Color.parseColor("#1F1C1A")
+                for (hy in floatArrayOf(112f, 210f)) {
+                    canvas.drawRect(44f, hy, 78f, hy + 8f, paint)
+                    canvas.drawRect(178f, hy, 212f, hy + 8f, paint)
+                }
+                // Brass ring knockers
+                ap.color = Color.parseColor("#C99E46")
+                ap.style = Paint.Style.STROKE
+                ap.strokeWidth = 3f
+                canvas.drawCircle(108f, 166f, 7f, ap)
+                canvas.drawCircle(148f, 166f, 7f, ap)
+                ap.style = Paint.Style.FILL
+                ap.color = Color.parseColor("#F0CE74")
+                canvas.drawCircle(108f, 160f, 3f, ap)
+                canvas.drawCircle(148f, 160f, 3f, ap)
+
+                // Chunky pale limestone threshold step flush with street curb
+                paint.color = Color.parseColor("#D9D0BE")
+                canvas.drawRect(10f, 240f, 246f, 250f, paint)
+                paint.color = Color.parseColor("#8A8070")
+                canvas.drawRect(10f, 250f, 246f, 256f, paint)
+                addPixelNoise(canvas, paint, size, 2, 1300, 10, rnd)
+            }
+
+            // 21: Classic Rectangular Italian Paneled Wooden Street Door with Transom Light
+            21 -> {
+                canvas.drawColor(Color.parseColor("#6B6357"))
+                // Carved pale limestone jamb pilasters & heavy lintel
+                paint.color = Color.parseColor("#CBC1AE")
+                canvas.drawRect(18f, 14f, 238f, 242f, paint)
+                paint.color = Color.parseColor("#EAE2D1")
+                canvas.drawRect(14f, 10f, 242f, 28f, paint)
+                paint.color = Color.parseColor("#8D8372")
+                canvas.drawRect(18f, 28f, 238f, 35f, paint)
+
+                // Dark recessed frame
+                paint.color = Color.parseColor("#241911")
+                canvas.drawRect(38f, 35f, 218f, 240f, paint)
+
+                // Upper multi-pane dark glazed transom window + iron muntins
+                paint.color = Color.parseColor("#2F3B45")
+                canvas.drawRect(46f, 41f, 210f, 80f, paint)
+                paint.color = Color.parseColor("#201812")
+                canvas.drawRect(98f, 41f, 104f, 80f, paint)
+                canvas.drawRect(152f, 41f, 158f, 80f, paint)
+                paint.color = Color.parseColor("#442B18")
+                canvas.drawRect(38f, 80f, 218f, 92f, paint)
+
+                // Weathered dark mahogany/cedar wooden door slab
+                paint.color = Color.parseColor("#5C331E")
+                canvas.drawRect(44f, 92f, 212f, 240f, paint)
+                for (x in 44 until 212 step 14) {
+                    val shift = if ((x / 14) % 2 == 0) 5 else -5
+                    paint.color = rgb(0x5E + shift, 0x35 + shift / 2, 0x20 + shift / 2)
+                    canvas.drawRect(x.toFloat(), 92f, (x + 12).toFloat(), 240f, paint)
+                    paint.color = Color.parseColor("#2E180C")
+                    canvas.drawRect((x + 12).toFloat(), 92f, (x + 14).toFloat(), 240f, paint)
+                }
+
+                // 6 classic raised/recessed rectangular wooden door panels
+                for (px in intArrayOf(56, 136)) {
+                    for (py in intArrayOf(104, 150, 194)) {
+                        val ph = if (py == 194) 36f else 34f
+                        paint.color = Color.parseColor("#2C170B")
+                        canvas.drawRect(px.toFloat(), py.toFloat(), (px + 64).toFloat(), py + ph, paint)
+                        paint.color = Color.parseColor("#754428")
+                        canvas.drawRect((px + 4).toFloat(), (py + 4).toFloat(), (px + 60).toFloat(), py + ph - 4f, paint)
+                        paint.color = Color.parseColor("#4A2816")
+                        canvas.drawRect((px + 8).toFloat(), (py + 8).toFloat(), (px + 56).toFloat(), py + ph - 8f, paint)
+                    }
+                }
+
+                // Forged iron studs along outer stiles
+                paint.color = Color.parseColor("#1D1916")
+                for (sy in intArrayOf(100, 144, 188, 232)) {
+                    canvas.drawRect(47f, sy.toFloat(), 51f, (sy + 4).toFloat(), paint)
+                    canvas.drawRect(205f, sy.toFloat(), 209f, (sy + 4).toFloat(), paint)
+                }
+
+                // Brass handle plate & doorknob
+                paint.color = Color.parseColor("#C79B42")
+                canvas.drawRect(190f, 158f, 200f, 188f, paint)
+                paint.color = Color.parseColor("#F0CF78")
+                canvas.drawRect(192f, 166f, 198f, 172f, paint)
+                paint.color = Color.parseColor("#291E10")
+                canvas.drawRect(194f, 178f, 196f, 183f, paint)
+
+                // Pale limestone threshold step flush with street curb
+                paint.color = Color.parseColor("#DDD4C2")
+                canvas.drawRect(10f, 240f, 246f, 250f, paint)
+                paint.color = Color.parseColor("#8A8070")
+                canvas.drawRect(10f, 250f, 246f, 256f, paint)
+                addPixelNoise(canvas, paint, size, 2, 1300, 10, rnd)
             }
 
             else -> {

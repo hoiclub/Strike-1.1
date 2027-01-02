@@ -264,8 +264,8 @@ enum ObjMapLoader {
             }
         }
 
-        var batchVerts = [[Float]](repeating: [], count: 20)
-        var batchIndices = [[UInt32]](repeating: [], count: 20)
+        var batchVerts = [[Float]](repeating: [], count: 22)
+        var batchIndices = [[UInt32]](repeating: [], count: 22)
 
         for t in 0..<validTris {
             let tc = t * 9
@@ -422,35 +422,35 @@ enum ObjMapLoader {
                                     if (mz >= 32.5 && y0 >= -0.25 && y0 <= 1.45 && y1 <= 2.25) || (mx <= -18 && mz <= -38 && my < 5.6) {
                                         matCode = 5; r = 1.0; g = 1.0; b = 1.0
                                     } else {
-                                        // 11. Varied Mediterranean Stucco House Facades (strong classic CS 1.6 cs_italy color separation)
+                                        // 11. Varied Mediterranean Stucco House Facades (muted sun-bleached CS 1.6 cs_italy palette)
                                         matCode = 0
-                                        let facadeShift: Float = (((Int(floor(mx / 16)) + Int(floor(mz / 16))) & 1) == 1 ? 0.015 : -0.015)
+                                        let facadeShift: Float = (((Int(floor(mx / 16)) + Int(floor(mz / 16))) & 1) == 1 ? 0.013 : -0.012)
                                         if mx >= 12 && mz <= -46 {
-                                            r = 0.96 + facadeShift; g = 0.67; b = 0.52
+                                            r = 0.92 + facadeShift; g = 0.72; b = 0.63
                                         } else if mx >= -18 && mx <= 12 && mz <= -46 {
-                                            r = 0.99; g = 0.88 + facadeShift; b = 0.66
+                                            r = 0.94; g = 0.89 + facadeShift; b = 0.80
                                         } else if mx < -18 && mz <= -46 {
-                                            r = 0.76; g = 0.85 + facadeShift; b = 0.70
+                                            r = 0.80; g = 0.86 + facadeShift; b = 0.78
                                         } else if mx < -18 && mz >= 34 {
-                                            r = 0.98; g = 0.79 + facadeShift; b = 0.55
+                                            r = 0.93; g = 0.84 + facadeShift; b = 0.73
                                         } else if mx >= -18 && mz >= 34 {
-                                            r = 0.94 + facadeShift; g = 0.93; b = 0.88
+                                            r = 0.92 + facadeShift; g = 0.92; b = 0.90
                                         } else if mx < -18 && mz >= -46 && mz <= 34 {
-                                            r = 0.96; g = 0.78 + facadeShift; b = 0.46
+                                            r = 0.91; g = 0.85 + facadeShift; b = 0.73
                                         } else if mx >= -18 && mx <= 4 && mz >= 20 && mz <= 34 {
-                                            r = 0.97 + facadeShift; g = 0.93; b = 0.85
+                                            r = 0.94 + facadeShift; g = 0.92; b = 0.88
                                         } else if mx >= -18 && mx <= -5 && mz >= -14 && mz <= 20 {
-                                            r = 0.75; g = 0.84 + facadeShift; b = 0.72
+                                            r = 0.80; g = 0.86 + facadeShift; b = 0.80
                                         } else if mx >= 14.5 && mz >= -46 && mz <= 20 {
-                                            r = 0.96 + facadeShift; g = 0.71; b = 0.57
+                                            r = 0.92 + facadeShift; g = 0.77; b = 0.69
                                         } else if mx >= -5 && mx <= 14.5 && mz >= -14 && mz <= 22 {
-                                            r = 0.97; g = 0.72 + facadeShift; b = 0.56
+                                            r = 0.93; g = 0.78 + facadeShift; b = 0.70
                                         } else if mx >= -18 && mx <= -1 && mz >= -46 && mz <= -14 {
-                                            r = 0.96 + facadeShift; g = 0.80; b = 0.48
-                                        } else if mx >= 4 && mx <= 14.5 && mz >= 20 && mz <= 34 {
-                                            r = 0.98; g = 0.83 + facadeShift; b = 0.52
+                                            r = 0.92 + facadeShift; g = 0.87; b = 0.75
+                                        } else if mx >= 4 && mz >= 20 && mz <= 34 {
+                                            r = 0.94; g = 0.88 + facadeShift; b = 0.77
                                         } else {
-                                            r = 0.97; g = 0.90 + facadeShift; b = 0.74
+                                            r = 0.93; g = 0.90 + facadeShift; b = 0.84
                                         }
                                     }
                                 }
@@ -499,11 +499,11 @@ enum ObjMapLoader {
             }
         }
 
-        // 12..19: Append framed oil paintings, frescoes, faux shuttered windows & Market fashion show posters
+        // 12..21: Append framed art, faux shuttered windows, Market fashion show posters & closed street doors
         appendWallPaintings(batchVerts: &batchVerts, batchIndices: &batchIndices)
 
         var batches: [ObjMaterialBatch] = []
-        for code in 0..<20 where !batchIndices[code].isEmpty {
+        for code in 0..<22 where !batchIndices[code].isEmpty {
             batches.append(ObjMaterialBatch(matCode: code, vertices: batchVerts[code], indices: batchIndices[code]))
         }
 
@@ -555,18 +555,37 @@ enum ObjMapLoader {
             Spec(matCode: 16, cx: -5.25, cy: 8.10, cz: -18.50, nx: 1, nz: 0, w: 1.50, h: 2.15),
             Spec(matCode: 17, cx: -5.25, cy: 8.10, cz: -34.00, nx: 1, nz: 0, w: 1.50, h: 2.15),
             Spec(matCode: 16, cx: -5.25, cy: 8.10, cz: -41.50, nx: 1, nz: 0, w: 1.50, h: 2.15),
-            Spec(matCode: 17, cx: -5.25, cy: 4.90, cz: -18.50, nx: 1, nz: 0, w: 1.42, h: 2.00),
-            Spec(matCode: 16, cx: -5.25, cy: 4.90, cz: -34.00, nx: 1, nz: 0, w: 1.42, h: 2.00),
+            Spec(matCode: 17, cx: -5.25, cy: 5.15, cz: -18.50, nx: 1, nz: 0, w: 1.42, h: 2.00),
+            Spec(matCode: 16, cx: -5.25, cy: 5.15, cz: -34.00, nx: 1, nz: 0, w: 1.42, h: 2.00),
             Spec(matCode: 17, cx: 0.38, cy: 7.80, cz: -25.00, nx: -1, nz: 0, w: 1.45, h: 2.10),
             Spec(matCode: 16, cx: 0.38, cy: 7.80, cz: -37.00, nx: -1, nz: 0, w: 1.45, h: 2.10),
             Spec(matCode: 16, cx: 3.00, cy: 10.60, cz: -47.17, nx: 0, nz: -1, w: 1.45, h: 2.10),
             Spec(matCode: 17, cx: 9.50, cy: 10.60, cz: -47.17, nx: 0, nz: -1, w: 1.45, h: 2.10),
-            // 18..19: Market Square Vintage Gala Fashion Show Posters (Ngoc Trinh Show — tasteful editorial graphics)
-            Spec(matCode: 18, cx: 3.28, cy: 4.10, cz: 4.20, nx: 1, nz: 0, w: 1.45, h: 2.05),
-            Spec(matCode: 19, cx: 3.28, cy: 4.10, cz: 7.40, nx: 1, nz: 0, w: 1.45, h: 2.05),
-            Spec(matCode: 19, cx: 11.40, cy: 4.05, cz: 1.66, nx: 0, nz: 1, w: 1.45, h: 2.05),
-            Spec(matCode: 18, cx: 14.30, cy: 4.05, cz: 1.66, nx: 0, nz: 1, w: 1.45, h: 2.05),
-            Spec(matCode: 18, cx: 12.00, cy: 4.05, cz: 19.88, nx: 0, nz: -1, w: 1.45, h: 2.05)
+            // 18..19: Market Square Counter-Strike Game Posters (raised cleanly above 4.07m cornice)
+            Spec(matCode: 18, cx: 3.28, cy: 5.08, cz: 4.20, nx: 1, nz: 0, w: 1.45, h: 2.00),
+            Spec(matCode: 19, cx: 3.28, cy: 5.08, cz: 7.40, nx: 1, nz: 0, w: 1.45, h: 2.00),
+            Spec(matCode: 19, cx: 11.40, cy: 4.92, cz: 1.66, nx: 0, nz: 1, w: 1.40, h: 1.80),
+            Spec(matCode: 18, cx: 14.30, cy: 4.92, cz: 1.66, nx: 0, nz: 1, w: 1.40, h: 1.80),
+            Spec(matCode: 18, cx: 12.00, cy: 4.92, cz: 19.88, nx: 0, nz: -1, w: 1.40, h: 1.80),
+            // 20..21: Closed Ground-Floor Wooden Italian Street Doors
+            Spec(matCode: 20, cx: -11.82, cy: 1.32, cz: 37.50, nx: -1, nz: 0, w: 1.60, h: 2.64),
+            Spec(matCode: 21, cx: -18.00, cy: 1.32, cz: 60.52, nx: 0, nz: -1, w: 1.60, h: 2.64),
+            Spec(matCode: 20, cx: -21.98, cy: 3.56, cz: 3.50, nx: -1, nz: 0, w: 1.55, h: 2.64),
+            Spec(matCode: 21, cx: -21.98, cy: 3.56, cz: 12.00, nx: -1, nz: 0, w: 1.55, h: 2.64),
+            Spec(matCode: 21, cx: -26.79, cy: 3.56, cz: 8.00, nx: 1, nz: 0, w: 1.55, h: 2.64),
+            Spec(matCode: 20, cx: -26.79, cy: 3.56, cz: 19.00, nx: 1, nz: 0, w: 1.55, h: 2.64),
+            Spec(matCode: 20, cx: -25.20, cy: 3.56, cz: -3.22, nx: 0, nz: 1, w: 1.60, h: 2.64),
+            Spec(matCode: 20, cx: -5.25, cy: 3.56, cz: -16.50, nx: 1, nz: 0, w: 1.65, h: 2.64),
+            Spec(matCode: 21, cx: -5.25, cy: 3.56, cz: -30.50, nx: 1, nz: 0, w: 1.65, h: 2.64),
+            Spec(matCode: 20, cx: -5.25, cy: 3.56, cz: -41.50, nx: 1, nz: 0, w: 1.60, h: 2.64),
+            Spec(matCode: 20, cx: 0.38, cy: 3.56, cz: -29.50, nx: -1, nz: 0, w: 1.65, h: 2.64),
+            Spec(matCode: 21, cx: 0.38, cy: 3.56, cz: -41.50, nx: -1, nz: 0, w: 1.60, h: 2.64),
+            Spec(matCode: 20, cx: 6.80, cy: 3.56, cz: -21.92, nx: 0, nz: 1, w: 1.70, h: 2.64),
+            Spec(matCode: 21, cx: 12.97, cy: 3.56, cz: -16.80, nx: -1, nz: 0, w: 1.65, h: 2.64),
+            Spec(matCode: 20, cx: 3.28, cy: 3.56, cz: 5.80, nx: 1, nz: 0, w: 1.50, h: 2.64),
+            Spec(matCode: 21, cx: 12.85, cy: 3.56, cz: 1.66, nx: 0, nz: 1, w: 1.38, h: 2.64),
+            Spec(matCode: 20, cx: 2.80, cy: 7.42, cz: -47.17, nx: 0, nz: -1, w: 1.65, h: 2.64),
+            Spec(matCode: 21, cx: 9.60, cy: 7.42, cz: -47.17, nx: 0, nz: -1, w: 1.65, h: 2.64)
         ]
 
         for p in specs {

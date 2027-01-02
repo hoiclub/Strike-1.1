@@ -801,37 +801,51 @@ struct GameSceneView: UIViewRepresentable {
         private static let italyMasonrySurfaceModifier = """
         vec3 wp = (u_inverseViewTransform * vec4(_surface.position, 1.0)).xyz;
         vec3 wn = normalize((u_inverseViewTransform * vec4(_surface.normal, 0.0)).xyz);
-        if (abs(wn.y) < 0.35 && wp.z >= 32.5) {
-            float h = wp.y;
-            if (h >= -0.25 && h <= 1.88) {
-                float rowF = h * 3.4;
-                float row = floor(rowF);
-                float rowFrac = fract(rowF);
-                float rowSeed = fract(sin(row * 91.73) * 43758.5453);
-                float widthScale = 1.15 + rowSeed * 0.75;
-                float uCoord = _surface.diffuseTexcoord.x * widthScale + rowSeed * 3.7;
-                float edgeWobble = (fract(sin(uCoord * 7.3 + row * 19.1) * 43758.5453) - 0.5) * 0.08;
-                float by = clamp(rowFrac + edgeWobble, 0.0, 1.0);
-                float col = floor(uCoord);
-                float seamJitter = (fract(sin((col + row * 17.0) * 12.9898) * 43758.5453) - 0.5) * 0.14;
-                float bx = fract(uCoord + seamJitter);
-                float mortarX = smoothstep(0.03, 0.09, bx) * smoothstep(0.03, 0.09, 1.0 - bx);
-                float mortarY = smoothstep(0.05, 0.13, by) * smoothstep(0.05, 0.13, 1.0 - by);
-                float mortar = mortarX * mortarY;
-                float tone = fract(sin(dot(vec2(col, row), vec2(12.9898, 78.233))) * 43758.5453);
-                vec3 stoneCol = vec3(0.68, 0.63, 0.54);
-                if (tone < 0.20) stoneCol = vec3(0.35, 0.34, 0.29);
-                else if (tone < 0.42) stoneCol = vec3(0.49, 0.48, 0.41);
-                else if (tone < 0.64) stoneCol = vec3(0.55, 0.53, 0.50);
-                else if (tone < 0.84) stoneCol = vec3(0.62, 0.53, 0.42);
-                float topHi = smoothstep(0.72, 0.92, by) * 0.11;
-                float botSh = (1.0 - smoothstep(0.08, 0.28, by)) * 0.17;
-                float grain = (fract(sin(dot(vec2(uCoord * 9.0, h * 21.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.08;
-                stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
-                vec3 mortarCol = vec3(0.173, 0.149, 0.129);
-                _surface.diffuse.rgb = mix(mortarCol, stoneCol, mortar);
-            } else if (h > 1.88 && h <= 2.04) {
-                _surface.diffuse.rgb = (h <= 1.96) ? vec3(0.812, 0.769, 0.682) : vec3(0.929, 0.894, 0.812);
+        if (abs(wn.y) < 0.35) {
+            float baseY = -999.0;
+            if (wp.z >= 32.5) {
+                baseY = 0.0;
+            } else if (wp.x >= 1.0 && wp.x <= 26.5 && wp.z <= -46.5) {
+                baseY = 6.10;
+            } else if (
+                (wp.x >= -28.5 && wp.x <= -20.0 && wp.z >= -5.0 && wp.z <= 20.5) ||
+                (wp.x >= -11.5 && wp.x <= 24.5 && wp.z >= -17.5 && wp.z <= 20.5) ||
+                (wp.x >= -7.5 && wp.x <= 14.0 && wp.z >= -52.5 && wp.z < -17.5)
+            ) {
+                baseY = 2.03;
+            }
+            if (baseY > -100.0) {
+                float h = wp.y - baseY;
+                if (h >= -0.25 && h <= 1.88) {
+                    float rowF = h * 3.4;
+                    float row = floor(rowF);
+                    float rowFrac = fract(rowF);
+                    float rowSeed = fract(sin(row * 91.73) * 43758.5453);
+                    float widthScale = 1.15 + rowSeed * 0.75;
+                    float uCoord = _surface.diffuseTexcoord.x * widthScale + rowSeed * 3.7;
+                    float edgeWobble = (fract(sin(uCoord * 7.3 + row * 19.1) * 43758.5453) - 0.5) * 0.08;
+                    float by = clamp(rowFrac + edgeWobble, 0.0, 1.0);
+                    float col = floor(uCoord);
+                    float seamJitter = (fract(sin((col + row * 17.0) * 12.9898) * 43758.5453) - 0.5) * 0.14;
+                    float bx = fract(uCoord + seamJitter);
+                    float mortarX = smoothstep(0.03, 0.09, bx) * smoothstep(0.03, 0.09, 1.0 - bx);
+                    float mortarY = smoothstep(0.05, 0.13, by) * smoothstep(0.05, 0.13, 1.0 - by);
+                    float mortar = mortarX * mortarY;
+                    float tone = fract(sin(dot(vec2(col, row), vec2(12.9898, 78.233))) * 43758.5453);
+                    vec3 stoneCol = vec3(0.68, 0.63, 0.54);
+                    if (tone < 0.20) stoneCol = vec3(0.35, 0.34, 0.29);
+                    else if (tone < 0.42) stoneCol = vec3(0.49, 0.48, 0.41);
+                    else if (tone < 0.64) stoneCol = vec3(0.55, 0.53, 0.50);
+                    else if (tone < 0.84) stoneCol = vec3(0.62, 0.53, 0.42);
+                    float topHi = smoothstep(0.72, 0.92, by) * 0.11;
+                    float botSh = (1.0 - smoothstep(0.08, 0.28, by)) * 0.17;
+                    float grain = (fract(sin(dot(vec2(uCoord * 9.0, h * 21.0), vec2(41.13, 289.7))) * 43758.5453) - 0.5) * 0.08;
+                    stoneCol = clamp(stoneCol + vec3(topHi - botSh + grain), 0.0, 1.0);
+                    vec3 mortarCol = vec3(0.173, 0.149, 0.129);
+                    _surface.diffuse.rgb = mix(mortarCol, stoneCol, mortar);
+                } else if (h > 1.88 && h <= 2.04) {
+                    _surface.diffuse.rgb = (h <= 1.96) ? vec3(0.812, 0.769, 0.682) : vec3(0.929, 0.894, 0.812);
+                }
             }
         }
         """

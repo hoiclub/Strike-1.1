@@ -585,18 +585,18 @@ enum ProceduralTextures {
                 }
                 addPixelNoise(g, size: size, pixelSize: 2, count: 1800, amplitude: 14, rnd: &rnd)
 
-            case 0: // Organic Troweled Italian Stucco Plaster
-                hex(0xEFE4CE).setFill()
+            case 0: // Organic Troweled Italian Stucco Plaster (clean pale limestone)
+                hex(0xF0ECE4).setFill()
                 g.fill(CGRect(origin: .zero, size: cgSize))
                 for i in 0..<220 {
                     let px = CGFloat(rnd.nextInt(size)), py = CGFloat(rnd.nextInt(size))
                     let pw = CGFloat(12 + rnd.nextInt(34)), ph = CGFloat(10 + rnd.nextInt(26))
                     let sh = rnd.nextRange(-8, 9)
                     switch i % 4 {
-                    case 0: rgba(0xF8 + sh, 0xF0 + sh, 0xE0 + sh, 92).setFill()
-                    case 1: rgba(0xE2 + sh, 0xD4 + sh, 0xBC + sh, 88).setFill()
-                    case 2: rgba(0xCF + sh, 0xBE + sh, 0xA2 + sh, 72).setFill()
-                    default: rgba(0xD8 + sh, 0xD3 + sh, 0xC3 + sh, 60).setFill()
+                    case 0: rgba(0xF7 + sh, 0xF4 + sh, 0xED + sh, 92).setFill()
+                    case 1: rgba(0xE2 + sh, 0xDC + sh, 0xD1 + sh, 88).setFill()
+                    case 2: rgba(0xCE + sh, 0xC6 + sh, 0xB8 + sh, 72).setFill()
+                    default: rgba(0xD6 + sh, 0xD4 + sh, 0xCC + sh, 60).setFill()
                     }
                     for ox in [0, -size, size] {
                         for oy in [0, -size, size] {
@@ -1033,101 +1033,243 @@ enum ProceduralTextures {
                 }
                 addPixelNoise(g, size: size, pixelSize: 2, count: 1200, amplitude: 9, rnd: &rnd)
 
-            case 18: // Market Vintage Editorial Gala Poster A — Crimson Velvet & Gold ("NGOC TRINH / FASHION SHOW")
-                hex(0x3B2418).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
-                hex(0xEADEC4).setFill(); g.fill(CGRect(x: 8, y: 8, width: 240, height: 240))
-                hex(0xB88C3D).setFill(); g.fill(CGRect(x: 14, y: 14, width: 228, height: 228))
-                fillLinearV(g, rect: CGRect(x: 18, y: 18, width: 220, height: 220), colors: [hex(0x7A1326), hex(0x4D0A18), hex(0x2A050D)], locations: [0, 0.55, 1])
+            case 18: // Market CS 1.6 Tactical Poster A — "COUNTER-STRIKE / 1.6 CLASSIC"
+                hex(0xCFC7B4).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
+                hex(0x1D2229).setFill(); g.fill(CGRect(x: 8, y: 8, width: 240, height: 240))
+                hex(0xE39D25).setFill(); g.fill(CGRect(x: 13, y: 13, width: 230, height: 230))
+                fillLinearV(g, rect: CGRect(x: 17, y: 17, width: 222, height: 222), colors: [hex(0x17202A), hex(0x253445), hex(0x14191F)], locations: [0, 0.56, 1])
 
-                hex(0x0F0006, 0.18).setFill()
-                for i in 0..<4 {
-                    g.fill(CGRect(x: 18 + i * 11, y: 18, width: 6, height: 220))
-                    g.fill(CGRect(x: 232 - i * 11, y: 18, width: 6, height: 220))
-                }
-                g.saveGState()
-                g.beginPath()
-                g.move(to: CGPoint(x: 96, y: 18)); g.addLine(to: CGPoint(x: 160, y: 18))
-                g.addLine(to: CGPoint(x: 206, y: 226)); g.addLine(to: CGPoint(x: 50, y: 226)); g.closePath(); g.clip()
-                fillLinearV(g, rect: CGRect(x: 50, y: 18, width: 156, height: 208), colors: [hex(0xFFE194, 0.45), hex(0xFFC678, 0.15), hex(0xFFB464, 0.0)], locations: [0, 0.55, 1])
-                g.restoreGState()
-
-                fillRadial(g, center: CGPoint(x: 128, y: 142), radius: 52, colors: [hex(0xFFD682, 0.46), hex(0xFFD682, 0.0)], locations: [0, 1], rect: CGRect(x: 76, y: 90, width: 104, height: 104), oval: true)
-
-                let gown = UIBezierPath()
-                gown.move(to: CGPoint(x: 128, y: 114))
-                gown.addCurve(to: CGPoint(x: 121, y: 148), controlPoint1: CGPoint(x: 118, y: 118), controlPoint2: CGPoint(x: 118, y: 138))
-                gown.addCurve(to: CGPoint(x: 84, y: 224), controlPoint1: CGPoint(x: 110, y: 174), controlPoint2: CGPoint(x: 92, y: 206))
-                gown.addLine(to: CGPoint(x: 172, y: 224))
-                gown.addCurve(to: CGPoint(x: 135, y: 148), controlPoint1: CGPoint(x: 164, y: 206), controlPoint2: CGPoint(x: 146, y: 174))
-                gown.addCurve(to: CGPoint(x: 128, y: 114), controlPoint1: CGPoint(x: 138, y: 138), controlPoint2: CGPoint(x: 138, y: 118))
-                gown.close()
-                hex(0x1D0B11).setFill(); gown.fill()
-                hex(0xE8C474).setStroke(); gown.lineWidth = 2; gown.stroke()
-                hex(0x1D0B11).setFill(); g.fillEllipse(in: CGRect(x: 118, y: 92, width: 20, height: 20))
-                hex(0xFCE29B).setFill(); g.fillEllipse(in: CGRect(x: 125, y: 88, width: 6, height: 6))
-                for pt in [(54, 92), (202, 88), (44, 152), (210, 148), (70, 190), (186, 186)] {
-                    g.fillEllipse(in: CGRect(x: pt.0 - 2, y: pt.1 - 2, width: 5, height: 5))
-                }
-
-                let pStyle = NSMutableParagraphStyle(); pStyle.alignment = .center
-                let topAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 11), .foregroundColor: hex(0xF5D88B), .paragraphStyle: pStyle]
-                ("SPECIAL EVENT · 2027" as NSString).draw(in: CGRect(x: 18, y: 26, width: 220, height: 18), withAttributes: topAttrs)
-                hex(0xC99E49).setFill(); g.fill(CGRect(x: 36, y: 45, width: 184, height: 2))
-                let titleFont = UIFont(name: "Georgia-Bold", size: 25) ?? UIFont.boldSystemFont(ofSize: 25)
-                let titleAttrs: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: hex(0xFFF4D4), .paragraphStyle: pStyle]
-                ("NGỌC TRINH" as NSString).draw(in: CGRect(x: 18, y: 49, width: 220, height: 34), withAttributes: titleAttrs)
-                let banner = UIBezierPath(roundedRect: CGRect(x: 42, y: 202, width: 172, height: 20), cornerRadius: 4)
-                hex(0xD4A545).setFill(); banner.fill()
-                let subAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 13), .foregroundColor: hex(0x3B0A16), .paragraphStyle: pStyle]
-                ("FASHION SHOW" as NSString).draw(in: CGRect(x: 42, y: 204, width: 172, height: 18), withAttributes: subAttrs)
-                let footAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 9.2), .foregroundColor: hex(0xF2D998), .paragraphStyle: pStyle]
-                ("RUNWAY · VIP NIGHT · MARKET" as NSString).draw(in: CGRect(x: 18, y: 225, width: 220, height: 14), withAttributes: footAttrs)
-                addPixelNoise(g, size: size, pixelSize: 2, count: 1100, amplitude: 8, rnd: &rnd)
-
-            case 19: // Market Vintage Editorial Gala Poster B — Midnight Plum & Art-Deco Gold
-                hex(0x2A1D12).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
-                hex(0xF0E4CC).setFill(); g.fill(CGRect(x: 8, y: 8, width: 240, height: 240))
-                hex(0xCE9F46).setFill(); g.fill(CGRect(x: 14, y: 14, width: 228, height: 228))
-                fillLinearV(g, rect: CGRect(x: 18, y: 18, width: 220, height: 220), colors: [hex(0x1A162D), hex(0x3A2040), hex(0x161124)], locations: [0, 0.52, 1])
-
-                hex(0xE0B256, 0.25).setStroke()
-                g.setLineWidth(3)
-                for i in 0..<12 {
-                    let ang = Double(i) * 30.0 * Double.pi / 180.0
-                    g.move(to: CGPoint(x: 128, y: 136))
-                    g.addLine(to: CGPoint(x: 128 + cos(ang) * 108, y: 136 + sin(ang) * 108))
+                hex(0xAAC8E0, 0.11).setStroke()
+                g.setLineWidth(1)
+                for gr in stride(from: 36, to: 236, by: 20) {
+                    g.move(to: CGPoint(x: gr, y: 17)); g.addLine(to: CGPoint(x: gr, y: 239))
+                    g.move(to: CGPoint(x: 17, y: gr)); g.addLine(to: CGPoint(x: 239, y: gr))
                 }
                 g.strokePath()
 
-                hex(0xE0B35E).setStroke(); g.setLineWidth(2); g.stroke(CGRect(x: 24, y: 24, width: 208, height: 208))
-                hex(0xE58FA5).setStroke(); g.strokeEllipse(in: CGRect(x: 84, y: 92, width: 88, height: 88))
-                fillRadial(g, center: CGPoint(x: 128, y: 136), radius: 42, colors: [hex(0xF4AFC2, 0.56), hex(0xF4AFC2, 0.0)], locations: [0, 1], rect: CGRect(x: 86, y: 94, width: 84, height: 84), oval: true)
+                fillRadial(g, center: CGPoint(x: 128, y: 134), radius: 76, colors: [hex(0xF5AE2E, 0.88), hex(0xD68016, 0.47), hex(0xD68016, 0.0)], locations: [0, 0.58, 1], rect: CGRect(x: 52, y: 58, width: 152, height: 152), oval: true)
+                hex(0xF0B441).setStroke(); g.setLineWidth(5); g.strokeEllipse(in: CGRect(x: 70, y: 76, width: 116, height: 116))
 
-                let dress = UIBezierPath()
-                dress.move(to: CGPoint(x: 128, y: 108))
-                dress.addLine(to: CGPoint(x: 120, y: 138))
-                dress.addLine(to: CGPoint(x: 100, y: 174))
-                dress.addLine(to: CGPoint(x: 156, y: 174))
-                dress.addLine(to: CGPoint(x: 136, y: 138))
-                dress.close()
-                hex(0x181124).setFill(); dress.fill()
-                hex(0xF4D484).setStroke(); dress.lineWidth = 2; dress.stroke()
-                hex(0x181124).setFill(); g.fillEllipse(in: CGRect(x: 119, y: 90, width: 18, height: 18))
+                // CT operator silhouette aiming rifle
+                hex(0x0F141A).setFill()
+                g.fillEllipse(in: CGRect(x: 98, y: 78, width: 40, height: 36))
+                g.fill(CGRect(x: 94, y: 94, width: 48, height: 12))
+                hex(0x5EC2F2).setFill()
+                UIBezierPath(roundedRect: CGRect(x: 118, y: 93, width: 19, height: 9), cornerRadius: 3).fill()
+                hex(0x0F141A).setFill()
+                let opBody = UIBezierPath()
+                opBody.move(to: CGPoint(x: 76, y: 198))
+                opBody.addLine(to: CGPoint(x: 84, y: 132))
+                opBody.addLine(to: CGPoint(x: 100, y: 114))
+                opBody.addLine(to: CGPoint(x: 140, y: 114))
+                opBody.addLine(to: CGPoint(x: 158, y: 136))
+                opBody.addLine(to: CGPoint(x: 168, y: 198))
+                opBody.close(); opBody.fill()
+                hex(0x35453C).setFill()
+                g.fill(CGRect(x: 98, y: 122, width: 10, height: 56))
+                g.fill(CGRect(x: 132, y: 122, width: 10, height: 56))
+
+                hex(0x11161C).setFill()
+                let rifle = UIBezierPath()
+                rifle.move(to: CGPoint(x: 86, y: 162))
+                rifle.addLine(to: CGPoint(x: 198, y: 116))
+                rifle.addLine(to: CGPoint(x: 203, y: 124))
+                rifle.addLine(to: CGPoint(x: 92, y: 172))
+                rifle.close(); rifle.fill()
+                g.fill(CGRect(x: 142, y: 124, width: 24, height: 8))
+                g.fill(CGRect(x: 194, y: 112, width: 6, height: 10))
+                g.fill(CGRect(x: 128, y: 152, width: 10, height: 24))
+                hex(0xF7CB6A).setStroke(); g.setLineWidth(2)
+                g.move(to: CGPoint(x: 90, y: 162)); g.addLine(to: CGPoint(x: 200, y: 116)); g.strokePath()
+
+                // Tactical crosshair reticle upper-right
+                let rx: CGFloat = 196, ry: CGFloat = 88
+                hex(0xF7BE38).setStroke(); g.setLineWidth(2.5)
+                g.strokeEllipse(in: CGRect(x: rx - 18, y: ry - 18, width: 36, height: 36))
+                g.move(to: CGPoint(x: rx - 26, y: ry)); g.addLine(to: CGPoint(x: rx - 10, y: ry))
+                g.move(to: CGPoint(x: rx + 10, y: ry)); g.addLine(to: CGPoint(x: rx + 26, y: ry))
+                g.move(to: CGPoint(x: rx, y: ry - 26)); g.addLine(to: CGPoint(x: rx, y: ry - 10))
+                g.move(to: CGPoint(x: rx, y: ry + 10)); g.addLine(to: CGPoint(x: rx, y: ry + 26))
+                g.strokePath()
+                hex(0xFF5733).setFill(); g.fillEllipse(in: CGRect(x: rx - 3, y: ry - 3, width: 6, height: 6))
+
+                // Corner masking tape strips
+                hex(0xE0D6BC, 0.75).setFill()
+                g.saveGState(); g.translateBy(x: 22, y: 22); g.rotate(by: -42 * .pi / 180); g.fill(CGRect(x: -18, y: -7, width: 38, height: 14)); g.restoreGState()
+                g.saveGState(); g.translateBy(x: 234, y: 22); g.rotate(by: 42 * .pi / 180); g.fill(CGRect(x: -20, y: -7, width: 38, height: 14)); g.restoreGState()
 
                 let pStyle = NSMutableParagraphStyle(); pStyle.alignment = .center
-                let topAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 11), .foregroundColor: hex(0xF2A8BD), .paragraphStyle: pStyle]
-                ("ĐÊM HỘI THỜI TRANG" as NSString).draw(in: CGRect(x: 18, y: 29, width: 220, height: 18), withAttributes: topAttrs)
-                hex(0xE0B35E).setFill(); g.fill(CGRect(x: 38, y: 48, width: 180, height: 2))
-                let titleFont = UIFont(name: "Georgia-Bold", size: 25) ?? UIFont.boldSystemFont(ofSize: 25)
-                let titleAttrs: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: hex(0xFFEBB8), .paragraphStyle: pStyle]
-                ("NGỌC TRINH" as NSString).draw(in: CGRect(x: 18, y: 54, width: 220, height: 34), withAttributes: titleAttrs)
-                let banner = UIBezierPath(roundedRect: CGRect(x: 44, y: 188, width: 168, height: 22), cornerRadius: 4)
-                hex(0xCE9F46).setFill(); banner.fill()
-                let subAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 12.5), .foregroundColor: hex(0x1E152E), .paragraphStyle: pStyle]
-                ("GLAMOUR GALA" as NSString).draw(in: CGRect(x: 44, y: 191, width: 168, height: 18), withAttributes: subAttrs)
-                let footAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 9.8), .foregroundColor: hex(0xF5DBA0), .paragraphStyle: pStyle]
-                ("LIVE ON STAGE · VIP 2027" as NSString).draw(in: CGRect(x: 18, y: 217, width: 220, height: 16), withAttributes: footAttrs)
-                addPixelNoise(g, size: size, pixelSize: 2, count: 1100, amplitude: 8, rnd: &rnd)
+                let topAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 10.5), .foregroundColor: hex(0xF2A829), .paragraphStyle: pStyle]
+                ("STRIKE 1.0 · SPECIAL EDITION" as NSString).draw(in: CGRect(x: 16, y: 26, width: 224, height: 16), withAttributes: topAttrs)
+                let shAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 21.5), .foregroundColor: hex(0x0D1217), .paragraphStyle: pStyle]
+                ("COUNTER-STRIKE" as NSString).draw(in: CGRect(x: 17, y: 44, width: 224, height: 30), withAttributes: shAttrs)
+                let titleAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 21.5), .foregroundColor: hex(0xF5F1E6), .paragraphStyle: pStyle]
+                ("COUNTER-STRIKE" as NSString).draw(in: CGRect(x: 16, y: 43, width: 224, height: 30), withAttributes: titleAttrs)
+                hex(0xE39D25).setFill(); UIBezierPath(roundedRect: CGRect(x: 42, y: 198, width: 172, height: 22), cornerRadius: 4).fill()
+                let subAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 13.5), .foregroundColor: hex(0x181E24), .paragraphStyle: pStyle]
+                ("1.6 CLASSIC" as NSString).draw(in: CGRect(x: 42, y: 201, width: 172, height: 18), withAttributes: subAttrs)
+                let footAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 9.2), .foregroundColor: hex(0xD8DEE6), .paragraphStyle: pStyle]
+                ("CT vs T · TACTICAL SHOOTER" as NSString).draw(in: CGRect(x: 18, y: 225, width: 220, height: 14), withAttributes: footAttrs)
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1100, amplitude: 9, rnd: &rnd)
+
+            case 19: // Market CS 1.6 Poster B — "CS_ITALY / HOSTAGE RESCUE"
+                hex(0xCBBFA9).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
+                hex(0x1E252D).setFill(); g.fill(CGRect(x: 8, y: 8, width: 240, height: 240))
+                hex(0xD96E32).setFill(); g.fill(CGRect(x: 13, y: 13, width: 230, height: 230))
+                fillLinearV(g, rect: CGRect(x: 17, y: 17, width: 222, height: 168), colors: [hex(0x1C2F4A), hex(0x3B5E82), hex(0xD49B6A)], locations: [0, 0.58, 1])
+
+                // Stylized Italian village archway & terracotta rooflines
+                hex(0x2A211B).setFill()
+                g.fill(CGRect(x: 17, y: 142, width: 222, height: 97))
+                g.fill(CGRect(x: 30, y: 114, width: 58, height: 34))
+                g.fill(CGRect(x: 166, y: 102, width: 58, height: 46))
+                g.fillEllipse(in: CGRect(x: 108, y: 128, width: 40, height: 58))
+                hex(0xB54B32).setFill()
+                let lRoof = UIBezierPath()
+                lRoof.move(to: CGPoint(x: 24, y: 115)); lRoof.addLine(to: CGPoint(x: 59, y: 94)); lRoof.addLine(to: CGPoint(x: 94, y: 115)); lRoof.close(); lRoof.fill()
+                let rRoof = UIBezierPath()
+                rRoof.move(to: CGPoint(x: 160, y: 103)); rRoof.addLine(to: CGPoint(x: 195, y: 82)); rRoof.addLine(to: CGPoint(x: 230, y: 103)); rRoof.close(); rRoof.fill()
+
+                fillRadial(g, center: CGPoint(x: 128, y: 116), radius: 48, colors: [hex(0xEE7C34, 0.71), hex(0xEE7C34, 0.0)], locations: [0, 1], rect: CGRect(x: 80, y: 68, width: 96, height: 96), oval: true)
+                hex(0xF2B84B).setStroke(); g.setLineWidth(4.5); g.strokeEllipse(in: CGRect(x: 90, y: 78, width: 76, height: 76))
+                hex(0xFFFFFF).setStroke(); g.setLineWidth(2.5)
+                g.move(to: CGPoint(x: 78, y: 116)); g.addLine(to: CGPoint(x: 106, y: 116))
+                g.move(to: CGPoint(x: 150, y: 116)); g.addLine(to: CGPoint(x: 178, y: 116))
+                g.move(to: CGPoint(x: 128, y: 66)); g.addLine(to: CGPoint(x: 128, y: 94))
+                g.move(to: CGPoint(x: 128, y: 138)); g.addLine(to: CGPoint(x: 128, y: 166))
+                g.strokePath()
+                hex(0x141920).setStroke(); g.setLineWidth(5)
+                g.move(to: CGPoint(x: 104, y: 138)); g.addLine(to: CGPoint(x: 152, y: 94))
+                g.move(to: CGPoint(x: 104, y: 94)); g.addLine(to: CGPoint(x: 152, y: 138))
+                g.strokePath()
+                hex(0xFFE094).setStroke(); g.setLineWidth(2)
+                g.move(to: CGPoint(x: 105, y: 137)); g.addLine(to: CGPoint(x: 151, y: 95))
+                g.move(to: CGPoint(x: 105, y: 95)); g.addLine(to: CGPoint(x: 151, y: 137))
+                g.strokePath()
+                hex(0xE3432D).setFill(); g.fillEllipse(in: CGRect(x: 123, y: 111, width: 10, height: 10))
+
+                hex(0xE0D6BC, 0.75).setFill()
+                g.saveGState(); g.translateBy(x: 22, y: 22); g.rotate(by: -42 * .pi / 180); g.fill(CGRect(x: -18, y: -7, width: 38, height: 14)); g.restoreGState()
+                g.saveGState(); g.translateBy(x: 234, y: 22); g.rotate(by: 42 * .pi / 180); g.fill(CGRect(x: -20, y: -7, width: 38, height: 14)); g.restoreGState()
+
+                let pStyle = NSMutableParagraphStyle(); pStyle.alignment = .center
+                let topAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 10.5), .foregroundColor: hex(0xF5C36A), .paragraphStyle: pStyle]
+                ("MAP BRIEFING · MARKET" as NSString).draw(in: CGRect(x: 16, y: 24, width: 224, height: 16), withAttributes: topAttrs)
+                let shAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 30), .foregroundColor: hex(0x0D1218), .paragraphStyle: pStyle]
+                ("CS_ITALY" as NSString).draw(in: CGRect(x: 17, y: 40, width: 224, height: 36), withAttributes: shAttrs)
+                let titleAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 30), .foregroundColor: hex(0xFFF8E8), .paragraphStyle: pStyle]
+                ("CS_ITALY" as NSString).draw(in: CGRect(x: 16, y: 39, width: 224, height: 36), withAttributes: titleAttrs)
+                hex(0xD96E32).setFill(); UIBezierPath(roundedRect: CGRect(x: 36, y: 192, width: 184, height: 24), cornerRadius: 4).fill()
+                let subAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 13), .foregroundColor: hex(0xFFF8EE), .paragraphStyle: pStyle]
+                ("HOSTAGE RESCUE" as NSString).draw(in: CGRect(x: 36, y: 196, width: 184, height: 18), withAttributes: subAttrs)
+                let footAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 9.2), .foregroundColor: hex(0xE6D3B3), .paragraphStyle: pStyle]
+                ("COUNTER-STRIKE · PLAY NOW" as NSString).draw(in: CGRect(x: 18, y: 222, width: 220, height: 14), withAttributes: footAttrs)
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1100, amplitude: 9, rnd: &rnd)
+
+            case 20: // Classic Italian Arched Closed Double Oak Street Door
+                hex(0x6B6357).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
+                hex(0xBFB5A2).setFill()
+                g.fill(CGRect(x: 14, y: 68, width: 228, height: 176))
+                g.fillEllipse(in: CGRect(x: 14, y: 8, width: 228, height: 156))
+                hex(0x544B3F).setStroke(); g.setLineWidth(2)
+                for i in 0...8 {
+                    let ang = Double(180.0 + Double(i) * 22.5) * Double.pi / 180.0
+                    g.move(to: CGPoint(x: 128 + cos(ang) * 86, y: 86 + sin(ang) * 56))
+                    g.addLine(to: CGPoint(x: 128 + cos(ang) * 114, y: 86 + sin(ang) * 78))
+                }
+                g.strokePath()
+                hex(0xDCD3C1).setFill(); g.fill(CGRect(x: 114, y: 6, width: 28, height: 28))
+
+                hex(0x1D1610).setFill()
+                g.fill(CGRect(x: 36, y: 76, width: 184, height: 168))
+                g.fillEllipse(in: CGRect(x: 36, y: 28, width: 184, height: 116))
+
+                hex(0x2A3540).setFill()
+                g.fillEllipse(in: CGRect(x: 44, y: 34, width: 168, height: 100))
+                hex(0x1E1915).setStroke(); g.setLineWidth(3)
+                for i in 0...6 {
+                    let ang = Double(180.0 + Double(i) * 30.0) * Double.pi / 180.0
+                    g.move(to: CGPoint(x: 128, y: 84))
+                    g.addLine(to: CGPoint(x: 128 + cos(ang) * 84, y: 84 + sin(ang) * 50))
+                }
+                g.strokePath()
+
+                hex(0x3D2717).setFill(); g.fill(CGRect(x: 38, y: 82, width: 180, height: 12))
+                hex(0x5C3D25).setFill(); g.fill(CGRect(x: 38, y: 82, width: 180, height: 3))
+
+                for dx in [44, 130] {
+                    hex(0x52341D).setFill(); g.fill(CGRect(x: dx, y: 94, width: 82, height: 146))
+                    for px in stride(from: 0, to: 82, by: 16) {
+                        let tone = ((px / 16) % 2 == 0) ? 6 : -6
+                        rgb(0x56 + tone, 0x37 + tone / 2, 0x20 + tone / 2).setFill()
+                        g.fill(CGRect(x: dx + px, y: 94, width: 14, height: 146))
+                        hex(0x2B1A0E).setFill(); g.fill(CGRect(x: dx + px + 14, y: 94, width: 2, height: 146))
+                    }
+                    for py in [108, 174] {
+                        let ph = (py == 108) ? 54 : 52
+                        hex(0x2E1C0F).setFill(); g.fill(CGRect(x: dx + 12, y: py, width: 58, height: ph))
+                        hex(0x6A472B).setFill(); g.fill(CGRect(x: dx + 16, y: py + 4, width: 50, height: ph - 8))
+                        hex(0x472C19).setFill(); g.fill(CGRect(x: dx + 20, y: py + 8, width: 42, height: ph - 16))
+                    }
+                }
+                hex(0x1D120A).setFill(); g.fill(CGRect(x: 126, y: 94, width: 4, height: 146))
+
+                hex(0x1F1C1A).setFill()
+                for hy in [112, 210] {
+                    g.fill(CGRect(x: 44, y: hy, width: 34, height: 8))
+                    g.fill(CGRect(x: 178, y: hy, width: 34, height: 8))
+                }
+                hex(0xC99E46).setStroke(); g.setLineWidth(3)
+                g.strokeEllipse(in: CGRect(x: 101, y: 159, width: 14, height: 14))
+                g.strokeEllipse(in: CGRect(x: 141, y: 159, width: 14, height: 14))
+                hex(0xF0CE74).setFill()
+                g.fillEllipse(in: CGRect(x: 105, y: 157, width: 6, height: 6))
+                g.fillEllipse(in: CGRect(x: 145, y: 157, width: 6, height: 6))
+
+                hex(0xD9D0BE).setFill(); g.fill(CGRect(x: 10, y: 240, width: 236, height: 10))
+                hex(0x8A8070).setFill(); g.fill(CGRect(x: 10, y: 250, width: 236, height: 6))
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1300, amplitude: 10, rnd: &rnd)
+
+            case 21: // Classic Rectangular Italian Paneled Wooden Street Door with Transom Light
+                hex(0x6B6357).setFill(); g.fill(CGRect(origin: .zero, size: cgSize))
+                hex(0xCBC1AE).setFill(); g.fill(CGRect(x: 18, y: 14, width: 220, height: 228))
+                hex(0xEAE2D1).setFill(); g.fill(CGRect(x: 14, y: 10, width: 228, height: 18))
+                hex(0x8D8372).setFill(); g.fill(CGRect(x: 18, y: 28, width: 220, height: 7))
+
+                hex(0x241911).setFill(); g.fill(CGRect(x: 38, y: 35, width: 180, height: 205))
+                hex(0x2F3B45).setFill(); g.fill(CGRect(x: 46, y: 41, width: 164, height: 39))
+                hex(0x201812).setFill()
+                g.fill(CGRect(x: 98, y: 41, width: 6, height: 39))
+                g.fill(CGRect(x: 152, y: 41, width: 6, height: 39))
+                hex(0x442B18).setFill(); g.fill(CGRect(x: 38, y: 80, width: 180, height: 12))
+
+                hex(0x5C331E).setFill(); g.fill(CGRect(x: 44, y: 92, width: 168, height: 148))
+                for x in stride(from: 44, to: 212, by: 14) {
+                    let shift = ((x / 14) % 2 == 0) ? 5 : -5
+                    rgb(0x5E + shift, 0x35 + shift / 2, 0x20 + shift / 2).setFill()
+                    g.fill(CGRect(x: x, y: 92, width: 12, height: 148))
+                    hex(0x2E180C).setFill(); g.fill(CGRect(x: x + 12, y: 92, width: 2, height: 148))
+                }
+                for px in [56, 136] {
+                    for py in [104, 150, 194] {
+                        let ph = (py == 194) ? 36 : 34
+                        hex(0x2C170B).setFill(); g.fill(CGRect(x: px, y: py, width: 64, height: ph))
+                        hex(0x754428).setFill(); g.fill(CGRect(x: px + 4, y: py + 4, width: 56, height: ph - 8))
+                        hex(0x4A2816).setFill(); g.fill(CGRect(x: px + 8, y: py + 8, width: 48, height: ph - 16))
+                    }
+                }
+                hex(0x1D1916).setFill()
+                for sy in [100, 144, 188, 232] {
+                    g.fill(CGRect(x: 47, y: sy, width: 4, height: 4))
+                    g.fill(CGRect(x: 205, y: sy, width: 4, height: 4))
+                }
+                hex(0xC79B42).setFill(); g.fill(CGRect(x: 190, y: 158, width: 10, height: 30))
+                hex(0xF0CF78).setFill(); g.fill(CGRect(x: 192, y: 166, width: 6, height: 6))
+                hex(0x291E10).setFill(); g.fill(CGRect(x: 194, y: 178, width: 2, height: 5))
+
+                hex(0xDDD4C2).setFill(); g.fill(CGRect(x: 10, y: 240, width: 236, height: 10))
+                hex(0x8A8070).setFill(); g.fill(CGRect(x: 10, y: 250, width: 236, height: 6))
+                addPixelNoise(g, size: size, pixelSize: 2, count: 1300, amplitude: 10, rnd: &rnd)
 
             default:
                 hex(0xF0E8D8).setFill()
@@ -1157,7 +1299,7 @@ enum ProceduralTextures {
                         c = (bx == 0 || by == 0) ? rgb(62 + n, 58 + n, 55 + n) : rgb(118 + st + n, 112 + st + n, 106 + st + n)
                     case .italyStucco:
                         let grit = rnd.nextRange(-6, 7), bw = (y > 54) ? -12 : 0
-                        c = rgb(224 + grit + bw, 204 + grit + bw, 166 + grit + bw)
+                        c = rgb(228 + grit + bw, 222 + grit + bw, 210 + grit + bw)
                     case .terracotta:
                         let ridge = x % 8
                         let sh = ridge < 2 ? -24 : (ridge > 6 ? 14 : 0)

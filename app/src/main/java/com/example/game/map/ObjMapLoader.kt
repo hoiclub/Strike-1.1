@@ -1055,48 +1055,48 @@ object ObjMapLoader {
             return null
         }
 
-        // 11. Varied Mediterranean Stucco House Facades (strong classic CS 1.6 cs_italy color separation)
-        val facadeShift = (((floor(mx / 16f) + floor(mz / 16f)).toInt() and 1) * 0.03f) - 0.015f
+        // 11. Varied Mediterranean Stucco House Facades (muted sun-bleached CS 1.6 cs_italy palette)
+        val facadeShift = (((floor(mx / 16f) + floor(mz / 16f)).toInt() and 1) * 0.025f) - 0.012f
         when {
-            // Hostage House: Venetian terracotta-salmon plaster
+            // Hostage House: Muted Venetian terracotta-rose plaster
             mx >= 12f && mz <= -46f ->
-                setColor(out, 0.96f + facadeShift, 0.67f, 0.52f, MAT_STUCCO)
-            // T-Spawn Arch & Center Terrace: Warm golden-ochre
+                setColor(out, 0.92f + facadeShift, 0.72f, 0.63f, MAT_STUCCO)
+            // T-Spawn Arch & Center Terrace: Pale warm sandstone
             mx in -18f..12f && mz <= -46f ->
-                setColor(out, 0.99f, 0.88f + facadeShift, 0.66f, MAT_STUCCO)
-            // West T-Alley buildings: Mediterranean sage-olive
+                setColor(out, 0.94f, 0.89f + facadeShift, 0.80f, MAT_STUCCO)
+            // West T-Alley buildings: Soft pale sage-stone
             mx < -18f && mz <= -46f ->
-                setColor(out, 0.76f, 0.85f + facadeShift, 0.70f, MAT_STUCCO)
-            // CT Spawn West Courtyard House: Amber-apricot
+                setColor(out, 0.80f, 0.86f + facadeShift, 0.78f, MAT_STUCCO)
+            // CT Spawn West Courtyard House: Soft muted peach-sand
             mx < -18f && mz >= 34f ->
-                setColor(out, 0.98f, 0.79f + facadeShift, 0.55f, MAT_STUCCO)
-            // CT Spawn Center & East Courtyard House: Cool ivory-limestone
+                setColor(out, 0.93f, 0.84f + facadeShift, 0.73f, MAT_STUCCO)
+            // CT Spawn Center & East Courtyard House: Crisp cool limestone
             mx >= -18f && mz >= 34f ->
-                setColor(out, 0.94f + facadeShift, 0.93f, 0.88f, MAT_STUCCO)
-            // West Bridge & Apartments side: Tuscan marigold-ochre
+                setColor(out, 0.92f + facadeShift, 0.92f, 0.90f, MAT_STUCCO)
+            // West Bridge & Apartments side: Sun-bleached pale sand-beige
             mx < -18f && mz in -46f..34f ->
-                setColor(out, 0.96f, 0.78f + facadeShift, 0.46f, MAT_STUCCO)
-            // Mid-Arch CT Connector House: Crisp sunlit ivory
+                setColor(out, 0.91f, 0.85f + facadeShift, 0.73f, MAT_STUCCO)
+            // Mid-Arch CT Connector House: Crisp sunlit chalk-ivory
             mx in -18f..4f && mz in 20f..34f ->
-                setColor(out, 0.97f + facadeShift, 0.93f, 0.85f, MAT_STUCCO)
-            // Market West Square House: Seafoam-sage
+                setColor(out, 0.94f + facadeShift, 0.92f, 0.88f, MAT_STUCCO)
+            // Market West Square House: Pale muted sage-cream
             mx in -18f..-5f && mz in -14f..20f ->
-                setColor(out, 0.75f, 0.84f + facadeShift, 0.72f, MAT_STUCCO)
-            // Long A Corridor & Long East Alley Houses: Dusty rose-terracotta
+                setColor(out, 0.80f, 0.86f + facadeShift, 0.80f, MAT_STUCCO)
+            // Long A Corridor & Long East Alley Houses: Muted dusty rose-stone
             mx >= 14.5f && mz in -46f..20f ->
-                setColor(out, 0.96f + facadeShift, 0.71f, 0.57f, MAT_STUCCO)
-            // Market East Shopfronts: Warm coral-peach
+                setColor(out, 0.92f + facadeShift, 0.77f, 0.69f, MAT_STUCCO)
+            // Market East Shopfronts: Soft muted clay-cream
             mx in -5f..14.5f && mz in -14f..22f ->
-                setColor(out, 0.97f, 0.72f + facadeShift, 0.56f, MAT_STUCCO)
-            // Mid-Left Courtyard Houses: Warm golden ochre
+                setColor(out, 0.93f, 0.78f + facadeShift, 0.70f, MAT_STUCCO)
+            // Mid-Left Courtyard Houses: Pale parchment-beige
             mx in -18f..-1f && mz in -46f..-14f ->
-                setColor(out, 0.96f + facadeShift, 0.80f, 0.48f, MAT_STUCCO)
-            // CT Mid East Corner House: Bright honey
+                setColor(out, 0.92f + facadeShift, 0.87f, 0.75f, MAT_STUCCO)
+            // CT Mid East Corner House: Warm light travertine
             mx >= 4f && mz in 20f..34f ->
-                setColor(out, 0.98f, 0.83f + facadeShift, 0.52f, MAT_STUCCO)
-            // Mid-Right & Mid Plaza Houses: Warm limestone cream
+                setColor(out, 0.94f, 0.88f + facadeShift, 0.77f, MAT_STUCCO)
+            // Mid-Right & Mid Plaza Houses: Pale neutral limestone cream
             else ->
-                setColor(out, 0.97f, 0.90f + facadeShift, 0.74f, MAT_STUCCO)
+                setColor(out, 0.93f, 0.90f + facadeShift, 0.84f, MAT_STUCCO)
         }
         return null
     }
@@ -1148,25 +1148,50 @@ object ObjMapLoader {
             PaintingQuadSpec(matCode = 16, cx = -5.25f, cy = 8.10f, cz = -18.50f, nx = 1f, nz = 0f, width = 1.50f, height = 2.15f),
             PaintingQuadSpec(matCode = 17, cx = -5.25f, cy = 8.10f, cz = -34.00f, nx = 1f, nz = 0f, width = 1.50f, height = 2.15f),
             PaintingQuadSpec(matCode = 16, cx = -5.25f, cy = 8.10f, cz = -41.50f, nx = 1f, nz = 0f, width = 1.50f, height = 2.15f),
-            PaintingQuadSpec(matCode = 17, cx = -5.25f, cy = 4.90f, cz = -18.50f, nx = 1f, nz = 0f, width = 1.42f, height = 2.00f),
-            PaintingQuadSpec(matCode = 16, cx = -5.25f, cy = 4.90f, cz = -34.00f, nx = 1f, nz = 0f, width = 1.42f, height = 2.00f),
+            PaintingQuadSpec(matCode = 17, cx = -5.25f, cy = 5.15f, cz = -18.50f, nx = 1f, nz = 0f, width = 1.42f, height = 2.00f),
+            PaintingQuadSpec(matCode = 16, cx = -5.25f, cy = 5.15f, cz = -34.00f, nx = 1f, nz = 0f, width = 1.42f, height = 2.00f),
             PaintingQuadSpec(matCode = 17, cx = 0.38f, cy = 7.80f, cz = -25.00f, nx = -1f, nz = 0f, width = 1.45f, height = 2.10f),
             PaintingQuadSpec(matCode = 16, cx = 0.38f, cy = 7.80f, cz = -37.00f, nx = -1f, nz = 0f, width = 1.45f, height = 2.10f),
             PaintingQuadSpec(matCode = 16, cx = 3.00f, cy = 10.60f, cz = -47.17f, nx = 0f, nz = -1f, width = 1.45f, height = 2.10f),
             PaintingQuadSpec(matCode = 17, cx = 9.50f, cy = 10.60f, cz = -47.17f, nx = 0f, nz = -1f, width = 1.45f, height = 2.10f),
 
-            // 18..19: Market Square Vintage Gala Fashion Show Posters (Ngoc Trinh Show — tasteful editorial graphics)
-            PaintingQuadSpec(matCode = 18, cx = 3.28f, cy = 4.10f, cz = 4.20f, nx = 1f, nz = 0f, width = 1.45f, height = 2.05f),
-            PaintingQuadSpec(matCode = 19, cx = 3.28f, cy = 4.10f, cz = 7.40f, nx = 1f, nz = 0f, width = 1.45f, height = 2.05f),
-            PaintingQuadSpec(matCode = 19, cx = 11.40f, cy = 4.05f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.45f, height = 2.05f),
-            PaintingQuadSpec(matCode = 18, cx = 14.30f, cy = 4.05f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.45f, height = 2.05f),
-            PaintingQuadSpec(matCode = 18, cx = 12.00f, cy = 4.05f, cz = 19.88f, nx = 0f, nz = -1f, width = 1.45f, height = 2.05f)
+            // 18..19: Market Square Counter-Strike Game Posters (raised cleanly above 4.07m cornice)
+            PaintingQuadSpec(matCode = 18, cx = 3.28f, cy = 5.08f, cz = 4.20f, nx = 1f, nz = 0f, width = 1.45f, height = 2.00f),
+            PaintingQuadSpec(matCode = 19, cx = 3.28f, cy = 5.08f, cz = 7.40f, nx = 1f, nz = 0f, width = 1.45f, height = 2.00f),
+            PaintingQuadSpec(matCode = 19, cx = 11.40f, cy = 4.92f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.40f, height = 1.80f),
+            PaintingQuadSpec(matCode = 18, cx = 14.30f, cy = 4.92f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.40f, height = 1.80f),
+            PaintingQuadSpec(matCode = 18, cx = 12.00f, cy = 4.92f, cz = 19.88f, nx = 0f, nz = -1f, width = 1.40f, height = 1.80f),
+
+            // 20..21: Closed Ground-Floor Wooden Italian Street Doors (flush with exact street curbs, verified open front)
+            // CT Spawn (floor y=0.0)
+            PaintingQuadSpec(matCode = 20, cx = -11.82f, cy = 1.32f, cz = 37.50f, nx = -1f, nz = 0f, width = 1.60f, height = 2.64f),
+            PaintingQuadSpec(matCode = 21, cx = -18.00f, cy = 1.32f, cz = 60.52f, nx = 0f, nz = -1f, width = 1.60f, height = 2.64f),
+            // West Alley / Hanh Lang Tay (floor y=2.24)
+            PaintingQuadSpec(matCode = 20, cx = -21.98f, cy = 3.56f, cz = 3.50f, nx = -1f, nz = 0f, width = 1.55f, height = 2.64f),
+            PaintingQuadSpec(matCode = 21, cx = -21.98f, cy = 3.56f, cz = 12.00f, nx = -1f, nz = 0f, width = 1.55f, height = 2.64f),
+            PaintingQuadSpec(matCode = 21, cx = -26.79f, cy = 3.56f, cz = 8.00f, nx = 1f, nz = 0f, width = 1.55f, height = 2.64f),
+            PaintingQuadSpec(matCode = 20, cx = -26.79f, cy = 3.56f, cz = 19.00f, nx = 1f, nz = 0f, width = 1.55f, height = 2.64f),
+            PaintingQuadSpec(matCode = 20, cx = -25.20f, cy = 3.56f, cz = -3.22f, nx = 0f, nz = 1f, width = 1.60f, height = 2.64f),
+            // Mid Plaza / Duong Giua (floor y=2.24)
+            PaintingQuadSpec(matCode = 20, cx = -5.25f, cy = 3.56f, cz = -16.50f, nx = 1f, nz = 0f, width = 1.65f, height = 2.64f),
+            PaintingQuadSpec(matCode = 21, cx = -5.25f, cy = 3.56f, cz = -30.50f, nx = 1f, nz = 0f, width = 1.65f, height = 2.64f),
+            PaintingQuadSpec(matCode = 20, cx = -5.25f, cy = 3.56f, cz = -41.50f, nx = 1f, nz = 0f, width = 1.60f, height = 2.64f),
+            PaintingQuadSpec(matCode = 20, cx = 0.38f, cy = 3.56f, cz = -29.50f, nx = -1f, nz = 0f, width = 1.65f, height = 2.64f),
+            PaintingQuadSpec(matCode = 21, cx = 0.38f, cy = 3.56f, cz = -41.50f, nx = -1f, nz = 0f, width = 1.60f, height = 2.64f),
+            PaintingQuadSpec(matCode = 20, cx = 6.80f, cy = 3.56f, cz = -21.92f, nx = 0f, nz = 1f, width = 1.70f, height = 2.64f),
+            PaintingQuadSpec(matCode = 21, cx = 12.97f, cy = 3.56f, cz = -16.80f, nx = -1f, nz = 0f, width = 1.65f, height = 2.64f),
+            // Market Square (floor y=2.24)
+            PaintingQuadSpec(matCode = 20, cx = 3.28f, cy = 3.56f, cz = 5.80f, nx = 1f, nz = 0f, width = 1.50f, height = 2.64f),
+            PaintingQuadSpec(matCode = 21, cx = 12.85f, cy = 3.56f, cz = 1.66f, nx = 0f, nz = 1f, width = 1.38f, height = 2.64f),
+            // T-Spawn Courtyard (floor y=6.10)
+            PaintingQuadSpec(matCode = 20, cx = 2.80f, cy = 7.42f, cz = -47.17f, nx = 0f, nz = -1f, width = 1.65f, height = 2.64f),
+            PaintingQuadSpec(matCode = 21, cx = 9.60f, cy = 7.42f, cz = -47.17f, nx = 0f, nz = -1f, width = 1.65f, height = 2.64f)
         ).sortedBy { it.matCode }
 
         val stride = ObjMapMesh.OBJ_STRIDE_FLOATS
         val triCount = specs.size * 2
         val data = FloatArray(triCount * 3 * stride)
-        val batches = ArrayList<ObjMaterialBatch>(8)
+        val batches = ArrayList<ObjMaterialBatch>(10)
 
         var vertCursor = 0
         var idx = 0
